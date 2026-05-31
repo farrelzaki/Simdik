@@ -11,7 +11,6 @@ class Notifikasi extends Model
 
     protected $fillable = [
         'id_tata_usaha',
-        'id_pendidik',
         'judul',
         'pesan',
         'tipe',

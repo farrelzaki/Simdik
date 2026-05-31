@@ -29,26 +29,10 @@ export const downloadFile = async (path, filename = 'dokumen') => {
     const response = await api.get(`/file/${encodePath(path)}`, {
       responseType: 'blob',
     })
-
-    // Cek apakah response adalah JSON error (bukan file)
-    const contentType = response.headers['content-type'] || ''
-    if (contentType.includes('application/json')) {
-      const text = await response.data.text()
-      const err = JSON.parse(text)
-      alert(`Gagal download: ${err.message || 'File tidak ditemukan'}`)
-      return
-    }
-
-    // Cek blob tidak kosong
-    if (!response.data || response.data.size === 0) {
-      alert('File kosong atau tidak ditemukan.')
-      return
-    }
-
     const ext = getExtension(path)
     const name = filename.endsWith(ext) ? filename : filename + ext
     const blob = new Blob([response.data], {
-      type: contentType || 'application/octet-stream'
+      type: response.headers['content-type'] || 'application/octet-stream'
     })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -60,13 +44,6 @@ export const downloadFile = async (path, filename = 'dokumen') => {
     URL.revokeObjectURL(url)
   } catch (err) {
     console.error('Download gagal:', err?.response?.status, path)
-    if (err?.response?.status === 404) {
-      alert('File tidak ditemukan di server. Mungkin file belum diunggah atau sudah dihapus.')
-    } else if (err?.response?.status === 401) {
-      alert('Sesi login Anda telah berakhir. Silakan login ulang.')
-    } else {
-      alert('Gagal mendownload file. Silakan coba lagi.')
-    }
   }
 }
 
