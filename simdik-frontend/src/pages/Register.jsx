@@ -3,13 +3,15 @@ import { useNavigate, Link } from 'react-router-dom'
 import { Eye, EyeOff, ArrowRight, ArrowLeft, Upload, CheckCircle, X } from 'lucide-react'
 import api from '../lib/axios'
 
+// FIX: pisahkan PPPK menjadi opsi tersendiri (sesuai enum backend: PNS, PPPK, Honorer, GTT)
 const STATUS_KEP = [
-  { value: 'PNS',     label: 'PNS / PPPK',  desc: 'ASN Aktif Pemerintah'   },
-  { value: 'GTT',     label: 'GTY / PTY',    desc: 'Pegawai Tetap Yayasan'  },
-  { value: 'Honorer', label: 'Guru Honor',   desc: 'Tenaga Kerja Lepas'     },
+  { value: 'PNS',     label: 'PNS',        desc: 'Pegawai Negeri Sipil'    },
+  { value: 'PPPK',    label: 'PPPK',       desc: 'Pegawai Pemerintah dgn Perjanjian Kerja' },
+  { value: 'GTT',     label: 'GTY / PTY',  desc: 'Pegawai Tetap Yayasan'  },
+  { value: 'Honorer', label: 'Guru Honor', desc: 'Tenaga Kerja Lepas'     },
 ]
 
-const JENJANG = ['S1', 'S2', 'S3', 'D3', 'D4']
+const JENJANG = ['SD', 'SMP', 'SMA', 'D3', 'D4', 'S1', 'S2', 'S3']
 
 export default function Register() {
   const navigate  = useNavigate()
@@ -44,10 +46,11 @@ export default function Register() {
   const tambahRiwayat = () => {
     if (!formPendidikan.institusi || !formPendidikan.jenjang) return
     setRiwayatPendidikan(prev => [...prev, formPendidikan])
-    // Otomatis set pendidikan_terakhir dari jenjang tertinggi yang dimasukkan
+    // Otomatis set pendidikan_terakhir dari jenjang yang dimasukkan
     set('pendidikan_terakhir', formPendidikan.jenjang)
     setFormPendidikan({ institusi: '', jenjang: '', tahun_lulus: '', jurusan: '' })
   }
+
   const hapusRiwayat = (i) => {
     setRiwayatPendidikan(prev => prev.filter((_, idx) => idx !== i))
   }
@@ -59,6 +62,12 @@ export default function Register() {
       const fd = new FormData()
       Object.entries(form).forEach(([k, v]) => { if (v) fd.append(k, v) })
       fd.append('password_confirmation', form.password)
+
+      // FIX: kirim riwayat pendidikan sebagai JSON string ke backend
+      if (riwayatPendidikan.length > 0) {
+        fd.append('riwayat_pendidikan', JSON.stringify(riwayatPendidikan))
+      }
+
       if (berkas.file_identitas)   fd.append('file_identitas',   berkas.file_identitas)
       if (berkas.file_kualifikasi) fd.append('file_kualifikasi', berkas.file_kualifikasi)
       if (berkas.file_sertifikasi) fd.append('file_sertifikasi', berkas.file_sertifikasi)
@@ -153,8 +162,8 @@ export default function Register() {
             <Card icon="👤" title="Informasi Akun" sub="Buat nama pengguna dan kata sandi.">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Nama Pengguna</label>
-                  <input className={inputCls} placeholder="Masukkan nama pengguna"
+                  <label className={labelCls}>Nama Lengkap</label>
+                  <input className={inputCls} placeholder="Masukkan nama lengkap"
                     value={form.nama} onChange={e => set('nama', e.target.value)} />
                 </div>
                 <div>
@@ -175,14 +184,18 @@ export default function Register() {
             <Card icon="🪪" title="Informasi Personal" sub="Data sesuai kartu identitas resmi">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Nama Lengkap</label>
-                  <input className={inputCls} placeholder="Masukkan nama lengkap beserta gelar"
-                    value={form.nama} onChange={e => set('nama', e.target.value)} />
-                </div>
-                <div>
                   <label className={labelCls}>NIK</label>
                   <input className={inputCls} placeholder="16 digit nomor NIK" maxLength={16}
                     value={form.nik} onChange={e => set('nik', e.target.value)} />
+                </div>
+                <div>
+                  <label className={labelCls}>Jenis Kelamin</label>
+                  <select className={inputCls}
+                    value={form.jenis_kelamin} onChange={e => set('jenis_kelamin', e.target.value)}>
+                    <option value="">Pilih</option>
+                    <option value="Laki-laki">Laki-laki</option>
+                    <option value="Perempuan">Perempuan</option>
+                  </select>
                 </div>
                 <div>
                   <label className={labelCls}>Tempat Lahir</label>
@@ -224,9 +237,9 @@ export default function Register() {
               </div>
             </Card>
 
-            {/* Status Kepegawaian */}
+            {/* FIX: Status Kepegawaian — 4 opsi sesuai enum backend (PNS, PPPK, GTT, Honorer) */}
             <Card icon="💼" title="Status Kepegawaian" sub="Pilih status keaktifan mengajar Anda">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 {STATUS_KEP.map(s => (
                   <button key={s.value} type="button"
                     onClick={() => set('status_kepegawaian', s.value)}
@@ -289,6 +302,7 @@ export default function Register() {
                     onChange={e => setFormPendidikan(f => ({ ...f, institusi: e.target.value }))} />
                 </div>
                 <div>
+                  {/* FIX: tambah SD/SMP/SMA ke opsi jenjang sesuai enum backend */}
                   <label className={labelCls}>Jenjang</label>
                   <select className={inputCls}
                     value={formPendidikan.jenjang}
@@ -315,7 +329,7 @@ export default function Register() {
                 + Tambah Riwayat
               </button>
 
-              {/* Daftar riwayat */}
+              {/* Daftar riwayat yang sudah ditambahkan */}
               {riwayatPendidikan.length > 0 && (
                 <div className="mt-3 space-y-2">
                   {riwayatPendidikan.map((r, i) => (
@@ -416,14 +430,11 @@ export default function Register() {
             <ArrowLeft size={15} /> {step > 1 ? 'Kembali' : 'Batal'}
           </button>
           <div className="flex gap-3">
-            <button type="button"
-              className="px-4 py-2.5 text-[#054a5c] font-medium rounded-lg text-sm bg-[#e6f0f5] hover:bg-[#d1e3ec]">
-              Simpan Draft
-            </button>
+            {/* FIX: hapus tombol "Simpan Draft" yang non-fungsional */}
             {step < 3 ? (
               <button type="button" onClick={() => setStep(s => s + 1)}
                 className="flex items-center gap-2 bg-[#054a5c] text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-[#033a47]">
-                Save & Next <ArrowRight size={15} />
+                Lanjut <ArrowRight size={15} />
               </button>
             ) : (
               <button type="button" onClick={handleSubmit} disabled={loading}

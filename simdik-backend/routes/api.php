@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PendidikController;
 use App\Http\Controllers\Admin\VerifikasiController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Admin\PerubahanProfilController;
 use App\Http\Controllers\Pendidik\NotifikasiPendidikController;
 use App\Http\Controllers\Pendidik\HapusAkunController;
 use App\Http\Controllers\Admin\HapusAkunAdminController;
+use App\Http\Controllers\Pendidik\RiwayatPendidikanController;
 
 Route::get('/file/{path}', function ($path) {
     $base64  = str_replace(['-', '_'], ['+', '/'], $path);
@@ -23,12 +25,11 @@ Route::get('/file/{path}', function ($path) {
 
     $decoded = base64_decode($base64);
 
-    // Cari file di semua kemungkinan lokasi storage
     $paths = [
-        storage_path('app/private/' . $decoded),   // disk local (Laravel 11)
-        storage_path('app/' . $decoded),            // disk local (Laravel 9/10)
-        storage_path('app/public/' . $decoded),     // disk public
-        public_path('storage/' . $decoded),         // symlinked public storage
+        storage_path('app/private/' . $decoded),
+        storage_path('app/' . $decoded),
+        storage_path('app/public/' . $decoded),
+        public_path('storage/' . $decoded),
     ];
 
     $fullPath = null;
@@ -58,6 +59,10 @@ Route::get('/file/{path}', function ($path) {
 Route::post('/auth/login',    [AuthController::class, 'login']);
 Route::post('/auth/register', [AuthController::class, 'register']);
 
+// FIX: route lupa password (tidak perlu auth)
+Route::post('/auth/forgot-password', [ForgotPasswordController::class, 'kirimLink']);
+Route::post('/auth/reset-password',  [ForgotPasswordController::class, 'resetPassword']);
+
 // ─── Logout (semua role) ──────────────────────────────
 Route::middleware('auth:sanctum')->post('/auth/logout', [AuthController::class, 'logout']);
 
@@ -79,10 +84,14 @@ Route::middleware(['auth:sanctum', 'pendidik_aktif'])->prefix('pendidik')->group
     Route::patch('/notifikasi/baca-semua',           [NotifikasiPendidikController::class, 'tandaiSemuaDibaca']);
     Route::patch('/notifikasi/{id}/baca',            [NotifikasiPendidikController::class, 'tandaiDibaca']);
 
+    // FIX: route riwayat pendidikan pendidik
+    Route::get('/riwayat-pendidikan',        [RiwayatPendidikanController::class, 'index']);
+    Route::post('/riwayat-pendidikan',       [RiwayatPendidikanController::class, 'store']);
+    Route::put('/riwayat-pendidikan/{id}',   [RiwayatPendidikanController::class, 'update']);
+    Route::delete('/riwayat-pendidikan/{id}',[RiwayatPendidikanController::class, 'destroy']);
+
     // Hapus akun
     Route::post('/hapus-akun',        [HapusAkunController::class, 'ajukan']);
-
-
 });
 
 // ─── Admin ────────────────────────────────────────────
@@ -103,6 +112,7 @@ Route::middleware(['auth:sanctum', 'is_admin'])->prefix('admin')->group(function
 
     Route::apiResource('/admin-users', AdminUserController::class);
     Route::post('/registrasi/{id}/kirim-pesan', [VerifikasiController::class, 'kirimPesan']);
+
     // Notifikasi
     Route::get('/notifikasi',                    [NotifikasiController::class, 'index']);
     Route::patch('/notifikasi/{id}/baca',        [NotifikasiController::class, 'tandaiDibaca']);
@@ -110,11 +120,11 @@ Route::middleware(['auth:sanctum', 'is_admin'])->prefix('admin')->group(function
 
     // Pengaturan
     Route::post('/pengaturan/ganti-password',    [PengaturanController::class, 'gantiPassword']);
-    
+
     // Review perubahan profil
     Route::get('/perubahan-profil',           [PerubahanProfilController::class, 'index']);
     Route::get('/perubahan-profil/{id}',      [PerubahanProfilController::class, 'show']);
     Route::patch('/perubahan-profil/{id}',    [PerubahanProfilController::class, 'review']);
-    Route::get('/hapus-akun-request',        [HapusAkunAdminController::class, 'index']);
-    Route::patch('/hapus-akun-request/{id}', [HapusAkunAdminController::class, 'update']);
+    Route::get('/hapus-akun-request',         [HapusAkunAdminController::class, 'index']);
+    Route::patch('/hapus-akun-request/{id}',  [HapusAkunAdminController::class, 'update']);
 });

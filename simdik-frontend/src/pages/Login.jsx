@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { User, Lock, Eye, EyeOff, HelpCircle, ArrowRight } from 'lucide-react'
+import { User, Lock, Eye, EyeOff, HelpCircle, ArrowRight, X, Mail, CheckCircle } from 'lucide-react'
 import api from '../lib/axios'
 
 export default function Login() {
@@ -11,6 +11,13 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false)
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
+
+  // FIX: state untuk modal forgot password
+  const [showForgot, setShowForgot]     = useState(false)
+  const [forgotEmail, setForgotEmail]   = useState('')
+  const [forgotLoading, setForgotLoading] = useState(false)
+  const [forgotError, setForgotError]   = useState('')
+  const [forgotSent, setForgotSent]     = useState(false)
 
   const handleLogin = async (e) => {
     e.preventDefault()
@@ -41,6 +48,33 @@ export default function Login() {
     }
   }
 
+  // FIX: handler forgot password kirim ke API
+  const handleForgotPassword = async (e) => {
+    e.preventDefault()
+    setForgotError('')
+    setForgotLoading(true)
+    try {
+      await api.post('/auth/forgot-password', {
+        email: forgotEmail,
+        role,
+      })
+      setForgotSent(true)
+    } catch (err) {
+      setForgotError(
+        err.response?.data?.message || 'Gagal mengirim email. Coba beberapa saat lagi.'
+      )
+    } finally {
+      setForgotLoading(false)
+    }
+  }
+
+  const closeForgot = () => {
+    setShowForgot(false)
+    setForgotEmail('')
+    setForgotError('')
+    setForgotSent(false)
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#b8d4e8] via-[#d4e8d8] to-[#c8dce8] flex flex-col items-center justify-center p-4">
 
@@ -64,8 +98,8 @@ export default function Login() {
         {/* Switch Role */}
         <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
           {[
-            { value: 'pendidik', label: 'Pendidik/Tendik' },
-            { value: 'tata_usaha',    label: 'Tata Usaha' },
+            { value: 'pendidik',   label: 'Pendidik/Tendik' },
+            { value: 'tata_usaha', label: 'Tata Usaha'      },
           ].map((r) => (
             <button
               key={r.value}
@@ -93,7 +127,7 @@ export default function Login() {
           {/* Email */}
           <div>
             <label className="text-sm font-medium text-gray-700 block mb-1.5">
-              Email atau Username
+              Email
             </label>
             <div className="relative">
               <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -102,7 +136,7 @@ export default function Login() {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
-                placeholder="admin@ihsantauhid.sch.id"
+                placeholder="nama@ihsantauhid.sch.id"
                 className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20 focus:border-[#1a4a6b]/30"
               />
             </div>
@@ -131,9 +165,14 @@ export default function Login() {
                 {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+            {/* FIX: tombol lupa password sekarang membuka modal yang fungsional */}
             <div className="text-right mt-1.5">
-              <button type="button" className="text-xs text-[#1a4a6b] font-medium hover:underline">
-                Forgot Password?
+              <button
+                type="button"
+                onClick={() => { setShowForgot(true); setForgotEmail(email) }}
+                className="text-xs text-[#1a4a6b] font-medium hover:underline"
+              >
+                Lupa Password?
               </button>
             </div>
           </div>
@@ -145,7 +184,7 @@ export default function Login() {
             className="w-full flex items-center justify-center gap-2 bg-[#1a4a6b] text-white py-3 rounded-xl text-sm font-semibold hover:bg-[#15395a] transition-colors disabled:opacity-60 mt-2"
           >
             {loading ? 'Memproses...' : (
-              <>Sign In <ArrowRight size={16} /></>
+              <>Masuk <ArrowRight size={16} /></>
             )}
           </button>
         </form>
@@ -167,15 +206,84 @@ export default function Login() {
             <button className="text-gray-400 hover:text-gray-600">
               <HelpCircle size={20} />
             </button>
-            <button className="text-gray-400 hover:text-gray-600">
-              <HelpCircle size={20} />
-            </button>
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <p className="text-xs text-gray-500 mt-6">© 2024 YAYASAN IHSAN TAUHID</p>
+      <p className="text-xs text-gray-500 mt-6">© {new Date().getFullYear()} YAYASAN IHSAN TAUHID</p>
+
+      {/* ─── FIX: Modal Lupa Password ─────────────────── */}
+      {showForgot && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-base font-bold text-[#1a4a6b]">Lupa Password</h2>
+              <button onClick={closeForgot} className="text-gray-400 hover:text-gray-600">
+                <X size={18} />
+              </button>
+            </div>
+
+            {forgotSent ? (
+              /* Tampilkan konfirmasi setelah email dikirim */
+              <div className="text-center py-4">
+                <CheckCircle size={40} className="mx-auto text-green-500 mb-3" />
+                <p className="text-sm font-semibold text-gray-800 mb-2">Email Terkirim</p>
+                <p className="text-sm text-gray-500 leading-relaxed">
+                  Jika email <strong>{forgotEmail}</strong> terdaftar di sistem,
+                  link reset password telah dikirim. Periksa inbox atau folder spam Anda.
+                </p>
+                <p className="text-xs text-gray-400 mt-3">Link berlaku selama 60 menit.</p>
+                <button
+                  onClick={closeForgot}
+                  className="mt-5 w-full bg-[#1a4a6b] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#15395a]"
+                >
+                  Kembali ke Login
+                </button>
+              </div>
+            ) : (
+              /* Form input email */
+              <form onSubmit={handleForgotPassword} className="space-y-4">
+                <p className="text-sm text-gray-500 leading-relaxed">
+                  Masukkan email yang terdaftar. Kami akan mengirimkan link untuk reset password.
+                </p>
+
+                {forgotError && (
+                  <div className="bg-red-50 text-red-600 text-sm px-3 py-2.5 rounded-lg border border-red-100">
+                    {forgotError}
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-sm font-medium text-gray-700 block mb-1.5">Email</label>
+                  <div className="relative">
+                    <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="email"
+                      required
+                      value={forgotEmail}
+                      onChange={e => setForgotEmail(e.target.value)}
+                      placeholder="nama@ihsantauhid.sch.id"
+                      className="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20"
+                    />
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Role saat ini: <span className="font-medium">{role === 'pendidik' ? 'Pendidik/Tendik' : 'Tata Usaha'}</span>
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="w-full bg-[#1a4a6b] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#15395a] disabled:opacity-60"
+                >
+                  {forgotLoading ? 'Mengirim...' : 'Kirim Link Reset Password'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
