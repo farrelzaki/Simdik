@@ -23,8 +23,9 @@ import PendidikProfil from './pages/pendidik/Profil'
 import PendidikDokumen from './pages/pendidik/Dokumen'
 import PendidikNotifikasi from './pages/pendidik/Notifikasi'
 import PendidikPengaturan from './pages/pendidik/Pengaturan'
+import RiwayatPerubahan from './pages/pendidik/RiwayatPerubahan'
 
-const isAdmin    = () => localStorage.getItem('role') === 'tata_usaha'
+const isAdmin = () => localStorage.getItem('role') === 'tata_usaha'
 const isPendidik = () => localStorage.getItem('role') === 'pendidik'
 const isLoggedIn = () => !!localStorage.getItem('token')
 
@@ -42,33 +43,34 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login"    element={<Login />} />
+        <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/pending"  element={<Pending />} />
+        <Route path="/pending" element={<Pending />} />
 
         {/* Admin */}
         <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
-          <Route index                    element={<Navigate to="dashboard" />} />
-          <Route path="dashboard"         element={<Dashboard />} />
-          <Route path="pendidik"          element={<DataPendidik />} />
-          <Route path="pendidik/tambah"   element={<TambahPendidik />} />
+          <Route index element={<Navigate to="dashboard" />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="pendidik" element={<DataPendidik />} />
+          <Route path="pendidik/tambah" element={<TambahPendidik />} />
           <Route path="pendidik/:id/edit" element={<EditPendidik />} />
-          <Route path="registrasi"        element={<DataRegistrasi />} />
-          <Route path="laporan"           element={<Laporan />} />
-          <Route path="notifikasi"        element={<AdminNotifikasi />} />
-          <Route path="pengaturan"        element={<AdminPengaturan />} />
+          <Route path="registrasi" element={<DataRegistrasi />} />
+          <Route path="laporan" element={<Laporan />} />
+          <Route path="notifikasi" element={<AdminNotifikasi />} />
+          <Route path="pengaturan" element={<AdminPengaturan />} />
           <Route path="perubahan-profil" element={<PerubahanProfil />} />
           <Route path="hapus-akun" element={<HapusAkunRequest />} />
         </Route>
 
         {/* Pendidik */}
         <Route path="/pendidik" element={<PendidikRoute><PendidikLayout /></PendidikRoute>}>
-          <Route index                element={<Navigate to="dashboard" />} />
-          <Route path="dashboard"     element={<PendidikDashboard />} />
-          <Route path="profil"        element={<PendidikProfil />} />
-          <Route path="dokumen"       element={<PendidikDokumen />} />
-          <Route path="notifikasi"    element={<PendidikNotifikasi />} />
-          <Route path="pengaturan"    element={<PendidikPengaturan />} />
+          <Route index element={<Navigate to="dashboard" />} />
+          <Route path="dashboard" element={<PendidikDashboard />} />
+          <Route path="profil" element={<PendidikProfil />} />
+          <Route path="dokumen" element={<PendidikDokumen />} />
+          <Route path="notifikasi" element={<PendidikNotifikasi />} />
+          <Route path="pengaturan" element={<PendidikPengaturan />} />
+          <Route path="riwayat-perubahan" element={<RiwayatPerubahan />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/login" />} />

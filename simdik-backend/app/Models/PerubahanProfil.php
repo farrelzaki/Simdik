@@ -11,7 +11,7 @@ class PerubahanProfil extends Model
 
     protected $fillable = [
         'id_pendidik', 'tipe', 'data_lama',
-        'data_baru', 'status', 'catatan',
+        'data_baru', 'foto_profil_baru', 'status', 'catatan',
         'id_tata_usaha', 'tanggal_review',
     ];
 

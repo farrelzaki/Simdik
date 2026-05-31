@@ -2,25 +2,36 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, FileText, Bell, Settings, LogOut } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import api from '../../lib/axios'
+import { UserCircle } from 'lucide-react'
 
 const menus = [
-  { to: '/pendidik/dashboard',   icon: LayoutDashboard, label: 'Dashboard'   },
-  { to: '/pendidik/profil',      icon: FileText,        label: 'Profil'       },
-  { to: '/pendidik/dokumen',     icon: FileText,        label: 'Dokumen'      },
-  { to: '/pendidik/notifikasi',  icon: Bell,            label: 'Notifikasi'   },
-  { to: '/pendidik/pengaturan',  icon: Settings,        label: 'Pengaturan'   },
+  { to: '/pendidik/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/pendidik/profil', icon: FileText, label: 'Profil' },
+  { to: '/pendidik/dokumen', icon: FileText, label: 'Dokumen' },
+  { to: '/pendidik/notifikasi', icon: Bell, label: 'Notifikasi' },
+  { to: '/pendidik/pengaturan', icon: Settings, label: 'Pengaturan' },
 ]
 
 export default function PendidikLayout() {
   const navigate = useNavigate()
-  const user = JSON.parse(localStorage.getItem('user') || '{}')
+  const userLocal = JSON.parse(localStorage.getItem('user') || '{}')
+  const [user, setUser] = useState(userLocal)
   const [belumDibaca, setBelumDibaca] = useState(0)
 
   useEffect(() => {
+    // Fetch profil terbaru supaya foto dan nama selalu up-to-date
+    api.get('/pendidik/profil').then(res => {
+      const data = res.data.data
+      setUser(data)
+      // Update localStorage juga supaya konsisten
+      const stored = JSON.parse(localStorage.getItem('user') || '{}')
+      localStorage.setItem('user', JSON.stringify({ ...stored, ...data }))
+    }).catch(() => { })
+
     const fetchCount = () => {
       api.get('/pendidik/notifikasi').then(res => {
         setBelumDibaca(res.data.belum_dibaca || 0)
-      }).catch(() => {})
+      }).catch(() => { })
     }
     fetchCount()
 
@@ -48,12 +59,7 @@ export default function PendidikLayout() {
       <aside className="w-64 bg-[#054a5c] flex flex-col fixed top-0 left-0 bottom-0 z-50">
         {/* Brand */}
         <div className="flex items-center gap-3 p-6 border-b border-white/10">
-          <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
-            <svg viewBox="0 0 100 100" className="w-7 h-7">
-              <polygon points="50,5 95,27.5 95,72.5 50,95 5,72.5 5,27.5" fill="#054a5c" />
-              <path d="M35 40 Q50 25 65 40 L65 65 Q50 75 35 65 Z" fill="#e8a020" />
-            </svg>
-          </div>
+          <img src="/logo.png" alt="Logo" className="w-10 h-10 object-contain flex-shrink-0" />
           <div>
             <p className="font-bold text-white text-sm leading-tight">Ihsan Tauhid</p>
             <p className="text-[#a5c6cf] text-xs">Management System</p>
@@ -101,9 +107,19 @@ export default function PendidikLayout() {
               <p className="text-sm font-bold text-[#054a5c]">{user.nama || 'Pendidik'}</p>
               <p className="text-xs text-gray-400">NIP: {user.nik || '—'}</p>
             </div>
-            <div className="w-9 h-9 bg-[#054a5c] rounded-full flex items-center justify-center text-white text-sm font-bold">
-              {user.nama ? user.nama[0] : 'P'}
-            </div>
+            <button
+              onClick={() => navigate('/pendidik/profil')}
+              className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-[#054a5c]/20 hover:ring-[#054a5c]/60 transition-all"
+              title="Lihat profil"
+            >
+              {user.foto_url ? (
+                <img src={user.foto_url} alt="foto profil" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-[#054a5c] flex items-center justify-center text-white text-sm font-bold">
+                  {user.nama ? user.nama[0].toUpperCase() : 'P'}
+                </div>
+              )}
+            </button>
           </div>
         </header>
 

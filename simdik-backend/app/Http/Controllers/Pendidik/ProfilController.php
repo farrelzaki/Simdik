@@ -8,15 +8,37 @@ use Illuminate\Support\Facades\Hash;
 
 class ProfilController extends Controller
 {
+    /**
+     * Encode storage path ke URL /api/file/{base64} yang bisa diakses frontend.
+     * Identik dengan encodePath() di fileHelper.js.
+     */
+    private function encodePath(?string $path): ?string
+    {
+        if (!$path) return null;
+        $b64 = base64_encode($path);
+        return rtrim(strtr($b64, '+/', '-_'), '=');
+    }
+
+    /**
+     * Buat foto_url — foto profil selalu di disk public,
+     * jadi bisa diakses langsung via /storage/...
+     */
+    private function makeFotoUrl(?string $fotoPath): ?string
+    {
+        if (!$fotoPath) return null;
+        return \Illuminate\Support\Facades\Storage::disk('public')->url($fotoPath);
+    }
+
     // Lihat profil sendiri
     public function show(Request $request)
     {
         $pendidik = $request->user();
         $pendidik->load(['dokumen', 'verifikasi']);
 
-        return response()->json([
-            'data' => $pendidik
-        ]);
+        $data = $pendidik->toArray();
+        $data['foto_url'] = $this->makeFotoUrl($pendidik->foto_profil);
+
+        return response()->json(['data' => $data]);
     }
 
     // Edit profil sendiri
@@ -55,6 +77,7 @@ class ProfilController extends Controller
             'status_akun'      => $pendidik->status_akun,
             'verifikasi'       => $pendidik->verifikasi,
             'dokumen'          => $pendidik->dokumen,
+            'foto_url'         => $this->makeFotoUrl($pendidik->foto_profil),
         ]);
     }
 }

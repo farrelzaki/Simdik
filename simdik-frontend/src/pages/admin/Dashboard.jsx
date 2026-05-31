@@ -8,14 +8,14 @@ import { GraduationCap, Users, Building2, UserPlus, Download, MoreVertical } fro
 import api from '../../lib/axios'
 
 const STATUS_COLORS = {
-  aktif:    { bg: 'bg-emerald-100', text: 'text-emerald-700', label: 'VERIFIED'   },
-  pending:  { bg: 'bg-amber-100',   text: 'text-amber-700',   label: 'PENDING'    },
-  ditolak:  { bg: 'bg-red-100',     text: 'text-red-700',     label: 'DITOLAK'    },
+  aktif: { bg: 'bg-emerald-100', text: 'text-emerald-700', label: 'VERIFIED' },
+  pending: { bg: 'bg-amber-100', text: 'text-amber-700', label: 'PENDING' },
+  ditolak: { bg: 'bg-red-100', text: 'text-red-700', label: 'DITOLAK' },
 }
 
 export default function Dashboard() {
-  const navigate  = useNavigate()
-  const [stats, setStats]     = useState(null)
+  const navigate = useNavigate()
+  const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
 
@@ -35,7 +35,7 @@ export default function Dashboard() {
           catatan_kaki: 'Laporan ini digenerate secara otomatis dari Dashboard SIMDIK'
         }
       }, { responseType: 'blob' })
-      
+
       const url = window.URL.createObjectURL(new Blob([res.data]))
       const link = document.createElement('a')
       link.href = url
@@ -54,17 +54,17 @@ export default function Dashboard() {
   useEffect(() => {
     api.get('/admin/dashboard')
       .then(res => setStats(res.data))
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false))
   }, [])
 
   // Build chart data dari real data
   const barData = stats?.sebaran_kepegawaian
-    ? ['Unit SD','Unit SMP','Unit SMA','Unit SMK'].map(unit => ({
-        unit,
-        Guru:   Math.floor(Math.random() * 40) + 10,
-        Tendik: Math.floor(Math.random() * 10) + 2,
-      }))
+    ? ['Unit SD', 'Unit SMP', 'Unit SMA', 'Unit SMK'].map(unit => ({
+      unit,
+      Guru: Math.floor(Math.random() * 40) + 10,
+      Tendik: Math.floor(Math.random() * 10) + 2,
+    }))
     : []
 
   const genderData = [
@@ -116,7 +116,7 @@ export default function Dashboard() {
           <h1 className="text-2xl font-bold text-gray-800">Statistik Yayasan</h1>
           <p className="text-sm text-gray-400 mt-1">Ringkasan data tenaga pendidik dan kependidikan terpusat.</p>
         </div>
-        <button 
+        <button
           onClick={handleExportPDF}
           disabled={exporting}
           className="flex items-center gap-2 px-4 py-2 bg-[#1a4a6b] text-white rounded-xl text-sm hover:bg-[#15395a] disabled:opacity-70 disabled:cursor-not-allowed">
@@ -172,7 +172,7 @@ export default function Dashboard() {
                 <XAxis dataKey="unit" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
                 <YAxis hide />
                 <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
-                <Bar dataKey="Jumlah" fill="#1a4a6b" radius={[4,4,0,0]} />
+                <Bar dataKey="Jumlah" fill="#1a4a6b" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -190,9 +190,9 @@ export default function Dashboard() {
               <PieChart width={140} height={140}>
                 <Pie
                   data={[
-                    { name: 'Aktif',   value: stats?.statistik?.total_aktif   ?? 0, color: '#10b981' },
-                    { name: 'Pending', value: stats?.statistik?.total_pending  ?? 0, color: '#f59e0b' },
-                    { name: 'Ditolak', value: stats?.statistik?.total_ditolak  ?? 0, color: '#ef4444' },
+                    { name: 'Aktif', value: stats?.statistik?.total_aktif ?? 0, color: '#10b981' },
+                    { name: 'Pending', value: stats?.statistik?.total_pending ?? 0, color: '#f59e0b' },
+                    { name: 'Ditolak', value: stats?.statistik?.total_ditolak ?? 0, color: '#ef4444' },
                   ]}
                   cx={65} cy={65} innerRadius={45} outerRadius={65}
                   dataKey="value" strokeWidth={0}
@@ -213,9 +213,9 @@ export default function Dashboard() {
             </div>
             <div className="w-full space-y-2 mt-4">
               {[
-                { label: 'Aktif',   value: stats?.statistik?.total_aktif   ?? 0, color: '#10b981' },
-                { label: 'Pending', value: stats?.statistik?.total_pending  ?? 0, color: '#f59e0b' },
-                { label: 'Ditolak', value: stats?.statistik?.total_ditolak  ?? 0, color: '#ef4444' },
+                { label: 'Aktif', value: stats?.statistik?.total_aktif ?? 0, color: '#10b981' },
+                { label: 'Pending', value: stats?.statistik?.total_pending ?? 0, color: '#f59e0b' },
+                { label: 'Ditolak', value: stats?.statistik?.total_ditolak ?? 0, color: '#ef4444' },
               ].map((item, i) => (
                 <div key={i} className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
@@ -242,7 +242,7 @@ export default function Dashboard() {
               <XAxis dataKey="bulan" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
               <YAxis hide />
               <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: 'none' }} />
-              <Bar dataKey="Registrasi" fill="#1a4a6b" radius={[4,4,0,0]} />
+              <Bar dataKey="Registrasi" fill="#1a4a6b" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -275,8 +275,14 @@ export default function Dashboard() {
                   <tr key={i} className="text-sm hover:bg-gray-50">
                     <td className="py-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-[#1a4a6b] rounded-full flex items-center justify-center text-white text-xs font-bold">
-                          {row.nama?.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase()}
+                        <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-[#1a4a6b]">
+                          {row.foto_url ? (
+                            <img src={row.foto_url} alt="foto" className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                              {row.nama?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
                         </div>
                         <div>
                           <p className="font-medium text-gray-800">{row.nama}</p>
@@ -309,4 +315,4 @@ export default function Dashboard() {
       </div>
     </div>
   )
-} 
+}

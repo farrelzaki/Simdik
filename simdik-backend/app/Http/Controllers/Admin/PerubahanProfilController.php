@@ -8,9 +8,25 @@ use App\Models\PerubahanProfil;
 use App\Models\Pendidik;
 use App\Models\Dokumen;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class PerubahanProfilController extends Controller
 {
+    private function encodePath(?string $path): ?string
+    {
+        if (!$path) return null;
+        $b64 = base64_encode($path);
+        return rtrim(strtr($b64, '+/', '-_'), '=');
+    }
+
+    private function makeFotoUrl(?string $fotoPath): ?string
+    {
+        if (!$fotoPath) return null;
+        return Storage::disk('public')->url($fotoPath);
+    }
+
     // List semua request perubahan
     public function index(Request $request)
     {
@@ -27,7 +43,15 @@ class PerubahanProfilController extends Controller
             $query->where('tipe', $request->tipe);
         }
 
-        return response()->json($query->paginate(15));
+        $paginated = $query->paginate(15);
+
+        $paginated->getCollection()->transform(function ($item) {
+            $arr = $item->toArray();
+            $arr['pendidik']['foto_url'] = $this->makeFotoUrl($item->pendidik->foto_profil ?? null);
+            return $arr;
+        });
+
+        return response()->json($paginated);
     }
 
     // Detail satu request
@@ -36,7 +60,12 @@ class PerubahanProfilController extends Controller
         $perubahan = PerubahanProfil::with(['pendidik.dokumen', 'tataUsaha'])
             ->findOrFail($id);
 
-        return response()->json(['data' => $perubahan]);
+        $data = $perubahan->toArray();
+
+        // Sertakan URL foto profil saat ini milik pendidik
+        $data['pendidik']['foto_url'] = $this->makeFotoUrl($perubahan->pendidik->foto_profil);
+
+        return response()->json(['data' => $data]);
     }
 
     // Setujui atau tolak perubahan
@@ -53,7 +82,7 @@ class PerubahanProfilController extends Controller
             return response()->json(['message' => 'Request ini sudah diproses'], 422);
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $perubahan) {
+        DB::transaction(function () use ($request, $perubahan) {
             $perubahan->update([
                 'status'         => $request->status,
                 'catatan'        => $request->catatan,
@@ -62,8 +91,63 @@ class PerubahanProfilController extends Controller
             ]);
 
             if ($request->status === 'disetujui') {
+
+                // ─── PROFIL ───────────────────────────────────────────────────
                 if ($perubahan->tipe === 'profil') {
-                    $perubahan->pendidik->update($perubahan->data_baru);
+                    $updateData = $perubahan->data_baru ?? [];
+
+                    // Terapkan perubahan field teks (hanya field yang ada di fillable)
+                    $allowedFields = [
+                        'nama', 'no_hp', 'alamat', 'pendidikan_terakhir',
+                        'jabatan', 'unit_kerja', 'tempat_lahir', 'tanggal_lahir',
+                        'jenis_kelamin', 'bidang_ajar',
+                    ];
+                    $fieldUpdate = array_intersect_key(
+                        $updateData,
+                        array_flip($allowedFields)
+                    );
+
+                    // Terapkan foto profil jika ada
+                    if ($perubahan->foto_profil_baru) {
+                        $oldFoto     = $perubahan->pendidik->foto_profil;
+                        $sourcePath  = $perubahan->foto_profil_baru;
+
+                        // Path permanen: ganti prefix folder sementara
+                        $permanentPath = str_replace(
+                            'foto_profil_perubahan/',
+                            'foto_profil/',
+                            $sourcePath
+                        );
+
+                        // Foto sementara & permanen sama-sama di disk public
+                        if (Storage::disk('public')->exists($sourcePath)) {
+                            Storage::disk('public')->move($sourcePath, $permanentPath);
+                        } elseif (!Storage::disk('public')->exists($permanentPath)) {
+                            // File benar-benar hilang — skip update foto
+                            Log::warning('Foto profil tidak ditemukan saat approve', [
+                                'source'    => $sourcePath,
+                                'permanent' => $permanentPath,
+                            ]);
+                            $permanentPath = null;
+                        }
+
+                        // Hapus foto lama (cek dua disk karena data lama mungkin di local)
+                        if ($oldFoto) {
+                            if (Storage::disk('public')->exists($oldFoto)) {
+                                Storage::disk('public')->delete($oldFoto);
+                            } elseif (Storage::disk('local')->exists($oldFoto)) {
+                                Storage::disk('local')->delete($oldFoto);
+                            }
+                        }
+
+                        if ($permanentPath) {
+                            $fieldUpdate['foto_profil'] = $permanentPath;
+                        }
+                    }
+
+                    if (!empty($fieldUpdate)) {
+                        $perubahan->pendidik->update($fieldUpdate);
+                    }
 
                     NotificationService::pendidik(
                         $perubahan->id_pendidik,
@@ -73,6 +157,7 @@ class PerubahanProfilController extends Controller
                         '/pendidik/profil'
                     );
 
+                // ─── DOKUMEN ─────────────────────────────────────────────────
                 } elseif ($perubahan->tipe === 'dokumen') {
                     $updateData = $perubahan->data_baru;
                     if (is_string($updateData)) {
@@ -84,30 +169,30 @@ class PerubahanProfilController extends Controller
                         ['status_kelengkapan' => 'tidak_lengkap']
                     );
 
-                    \Illuminate\Support\Facades\Log::info('Update dokumen disetujui', [
+                    Log::info('Update dokumen disetujui', [
                         'id_perubahan' => $perubahan->id_perubahan,
                         'id_pendidik'  => $perubahan->id_pendidik,
-                        'id_dokumen'   => $dokumen->id_dokumen,
                         'update_data'  => $updateData,
                     ]);
 
                     $tipe = key($updateData);
-                    // Hapus file lama jika ada
+
+                    // Hapus file lama
                     if ($perubahan->data_lama && $oldPath = $perubahan->data_lama[$tipe] ?? null) {
-                        \Illuminate\Support\Facades\Storage::delete($oldPath);
+                        Storage::delete($oldPath);
                     }
 
                     $dataTambahan = $dokumen->data_tambahan ?? [];
 
-                    // Pindahkan file ke lokasi permanen
+                    // Pindah file ke lokasi permanen
                     foreach ($updateData as $field => $path) {
                         if (str_starts_with($path, 'dokumen_perubahan/')) {
                             $newPath = str_replace('dokumen_perubahan/', 'dokumen/', $path);
-                            \Illuminate\Support\Facades\Storage::move($path, $newPath);
+                            Storage::move($path, $newPath);
                             $updateData[$field] = $newPath;
                         }
 
-                        // Jika key adalah custom (misal sertifikasi_*), pindahkan ke data_tambahan
+                        // Sertifikasi custom → simpan ke data_tambahan
                         if (str_starts_with($field, 'sertifikasi_')) {
                             $dataTambahan[$field] = $updateData[$field];
                             unset($updateData[$field]);
@@ -128,7 +213,13 @@ class PerubahanProfilController extends Controller
                         '/pendidik/dokumen'
                     );
                 }
+
             } else {
+                // ─── DITOLAK — hapus file foto sementara jika ada ─────────────
+                if ($perubahan->foto_profil_baru && Storage::exists($perubahan->foto_profil_baru)) {
+                    Storage::delete($perubahan->foto_profil_baru);
+                }
+
                 $jenis = $perubahan->tipe === 'profil' ? 'Perubahan Profil' : 'Update Dokumen';
                 NotificationService::pendidik(
                     $perubahan->id_pendidik,

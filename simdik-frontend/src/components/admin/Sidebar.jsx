@@ -6,14 +6,14 @@ import {
 import api from '../../lib/axios'
 
 const menus = [
-  { to: '/admin/dashboard',        icon: LayoutDashboard, label: 'Dashboard'            },
-  { to: '/admin/pendidik',         icon: Users,           label: 'Data Pendidik/Tendik' },
-  { to: '/admin/perubahan-profil', icon: GitPullRequest,  label: 'Review Perubahan'     },
-  { to: '/admin/registrasi',       icon: ClipboardList,   label: 'Data Registrasi'      },
-  { to: '/admin/hapus-akun',       icon: UserX,           label: 'Hapus Akun'           },
-  { to: '/admin/laporan',          icon: BarChart2,       label: 'Laporan'              },
-  { to: '/admin/notifikasi',       icon: Bell,            label: 'Notifikasi'           },
-  { to: '/admin/pengaturan',       icon: Settings,        label: 'Pengaturan'           },
+  { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/admin/pendidik', icon: Users, label: 'Data Pendidik/Tendik' },
+  { to: '/admin/perubahan-profil', icon: GitPullRequest, label: 'Review Perubahan' },
+  { to: '/admin/registrasi', icon: ClipboardList, label: 'Data Registrasi' },
+  { to: '/admin/hapus-akun', icon: UserX, label: 'Hapus Akun' },
+  { to: '/admin/laporan', icon: BarChart2, label: 'Laporan' },
+  { to: '/admin/notifikasi', icon: Bell, label: 'Notifikasi' },
+  { to: '/admin/pengaturan', icon: Settings, label: 'Pengaturan' },
 ]
 
 export default function Sidebar() {
@@ -33,9 +33,7 @@ export default function Sidebar() {
       {/* Logo */}
       <div className="p-5 border-b border-white/10">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-amber-400 rounded-lg flex items-center justify-center font-bold text-[#0f2a3f] text-sm">
-            IT
-          </div>
+          <img src="/logo.png" alt="Logo" className="w-9 h-9 object-contain flex-shrink-0" />
           <div>
             <p className="font-bold text-sm leading-tight">Ihsan Tauhid</p>
             <p className="text-xs text-white/50">Management System</p>

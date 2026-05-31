@@ -42,11 +42,17 @@ class DashboardController extends Controller
             ->orderBy('bulan')
             ->get();
 
+
         // Pendaftar terbaru (5 terakhir)
         $pendaftarTerbaru = Pendidik::with('verifikasi')
             ->orderBy('created_at', 'desc')
             ->limit(5)
-            ->get();
+            ->get()
+            ->map(function ($p) {
+                $arr = $p->toArray();
+                $arr['foto_url'] = $this->makeFotoUrl($p->foto_profil);
+                return $arr;
+            });
 
         return response()->json([
             'statistik' => [
@@ -60,5 +66,11 @@ class DashboardController extends Controller
             'tren_registrasi'     => $trenRegistrasi,
             'pendaftar_terbaru'   => $pendaftarTerbaru,
         ]);
+    }
+
+    private function makeFotoUrl(?string $fotoPath): ?string
+    {
+        if (!$fotoPath) return null;
+        return \Illuminate\Support\Facades\Storage::disk('public')->url($fotoPath);
     }
 }

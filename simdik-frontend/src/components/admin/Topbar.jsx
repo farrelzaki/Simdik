@@ -65,8 +65,14 @@ export default function Topbar() {
             <p className="text-sm font-medium text-gray-800">Administrator</p>
             <p className="text-xs text-gray-400">NIP: {user.nip || '—'}</p>
           </div>
-          <div className="w-8 h-8 bg-[#0f2a3f] rounded-full flex items-center justify-center text-white text-xs font-bold">
-            {user.nama ? user.nama[0] : 'A'}
+          <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-[#0f2a3f]">
+            {user.foto_url ? (
+              <img src={user.foto_url} alt="foto" className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                {user.nama ? user.nama[0].toUpperCase() : 'A'}
+              </div>
+            )}
           </div>
         </div>
       </div>

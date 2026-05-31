@@ -25,9 +25,10 @@ Route::get('/file/{path}', function ($path) {
 
     // Cari file di semua kemungkinan lokasi storage
     $paths = [
-        storage_path('app/private/' . $decoded),
-        storage_path('app/' . $decoded),
-        storage_path('app/public/' . $decoded),
+        storage_path('app/private/' . $decoded),   // disk local (Laravel 11)
+        storage_path('app/' . $decoded),            // disk local (Laravel 9/10)
+        storage_path('app/public/' . $decoded),     // disk public
+        public_path('storage/' . $decoded),         // symlinked public storage
     ];
 
     $fullPath = null;

@@ -3,9 +3,9 @@ import { CheckCircle, XCircle, Trash2, ChevronRight } from 'lucide-react'
 import api from '../../lib/axios'
 
 export default function HapusAkunRequest() {
-  const [list, setList]             = useState([])
-  const [selected, setSelected]     = useState(null)
-  const [loading, setLoading]       = useState(true)
+  const [list, setList] = useState([])
+  const [selected, setSelected] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [catatanTolak, setCatatanTolak] = useState('')
   const [showTolakModal, setShowTolakModal] = useState(false)
@@ -19,7 +19,7 @@ export default function HapusAkunRequest() {
         setList(res.data.data || [])
         if (res.data.data?.length > 0) setSelected(res.data.data[0])
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false))
   }
 
@@ -42,7 +42,7 @@ export default function HapusAkunRequest() {
     }
   }
 
-  const initials = (nama) => nama?.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase() || '??'
+  const initials = (nama) => nama?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '??'
 
   return (
     <div className="space-y-4">
@@ -61,7 +61,7 @@ export default function HapusAkunRequest() {
               <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{list.length}</span>
             </div>
             <div className="flex gap-1">
-              {['pending','disetujui','ditolak'].map(s => (
+              {['pending', 'disetujui', 'ditolak'].map(s => (
                 <button key={s} onClick={() => { setStatusFilter(s); setSelected(null) }}
                   className={`flex-1 py-1 text-xs rounded-lg capitalize font-medium transition-all
                     ${statusFilter === s ? 'bg-[#1a4a6b] text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>

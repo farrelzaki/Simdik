@@ -46,27 +46,27 @@ function DokumenPreview({ path, label }) {
 }
 
 const STATUS_COLORS = {
-  aktif:    { bg: 'bg-emerald-100', text: 'text-emerald-700', label: 'VERIFIED'   },
-  pending:  { bg: 'bg-amber-100',   text: 'text-amber-700',   label: 'PENDING'    },
-  ditolak:  { bg: 'bg-red-100',     text: 'text-red-700',     label: 'DITOLAK'    },
+  aktif: { bg: 'bg-emerald-100', text: 'text-emerald-700', label: 'VERIFIED' },
+  pending: { bg: 'bg-amber-100', text: 'text-amber-700', label: 'PENDING' },
+  ditolak: { bg: 'bg-red-100', text: 'text-red-700', label: 'DITOLAK' },
 }
 
 export default function DataPendidik() {
   const navigate = useNavigate()
-  const [data, setData]           = useState([])
-  const [loading, setLoading]     = useState(true)
-  const [search, setSearch]       = useState('')
+  const [data, setData] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
   const [unitFilter, setUnitFilter] = useState('Semua')
-  const [page, setPage]           = useState(1)
-  const [meta, setMeta]           = useState({})
+  const [page, setPage] = useState(1)
+  const [meta, setMeta] = useState({})
   const [showFilterLanjutan, setShowFilterLanjutan] = useState(false)
   const [statusKepegawaianFilter, setStatusKepegawaianFilter] = useState('')
   const [pendidikanTerakhirFilter, setPendidikanTerakhirFilter] = useState('')
-  const [selected, setSelected]   = useState(null)
+  const [selected, setSelected] = useState(null)
   const [showDetail, setShowDetail] = useState(false)
   const [activeTab, setActiveTab] = useState('identitas')
   const [showDelete, setShowDelete] = useState(false)
-  const [deleting, setDeleting]   = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const handleOpenDetail = async (row) => {
     setActiveTab('identitas')
@@ -93,7 +93,7 @@ export default function DataPendidik() {
         setData(res.data.data)
         setMeta(res.data)
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false))
   }
 
@@ -123,11 +123,11 @@ export default function DataPendidik() {
   const handleExportCSV = () => {
     if (!data || data.length === 0) return alert('Tidak ada data untuk diexport')
     const headers = ['NIK', 'Nama Lengkap', 'Email', 'Unit Kerja', 'Jabatan', 'Status Pegawai']
-    const csvContent = "data:text/csv;charset=utf-8," 
+    const csvContent = "data:text/csv;charset=utf-8,"
       + headers.join(',') + '\n'
-      + data.map(row => 
-          [row.nik, `"${row.nama}"`, row.email, row.unit_kerja || '-', row.jabatan || '-', row.status_kepegawaian].join(',')
-        ).join('\n')
+      + data.map(row =>
+        [row.nik, `"${row.nama}"`, row.email, row.unit_kerja || '-', row.jabatan || '-', row.status_kepegawaian].join(',')
+      ).join('\n')
     const encodedUri = encodeURI(csvContent)
     const link = document.createElement("a")
     link.setAttribute("href", encodedUri)
@@ -189,13 +189,12 @@ export default function DataPendidik() {
               />
             </form>
             <div className="relative">
-              <button 
+              <button
                 onClick={() => setShowFilterLanjutan(!showFilterLanjutan)}
-                className={`flex items-center gap-1.5 px-3 py-2 border rounded-lg text-sm transition-colors ${
-                  statusKepegawaianFilter || pendidikanTerakhirFilter 
-                  ? 'border-[#1a4a6b] text-[#1a4a6b] bg-[#1a4a6b]/5' 
+                className={`flex items-center gap-1.5 px-3 py-2 border rounded-lg text-sm transition-colors ${statusKepegawaianFilter || pendidikanTerakhirFilter
+                  ? 'border-[#1a4a6b] text-[#1a4a6b] bg-[#1a4a6b]/5'
                   : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-                }`}>
+                  }`}>
                 <Filter size={14} />
                 Filter Lanjutan
                 {(statusKepegawaianFilter || pendidikanTerakhirFilter) && (
@@ -215,12 +214,12 @@ export default function DataPendidik() {
                       }} className="text-xs text-red-500 hover:underline">Reset</button>
                     )}
                   </div>
-                  
+
                   <div className="space-y-4">
                     <div>
                       <label className="text-xs text-gray-500 block mb-1">Status Kepegawaian</label>
-                      <select 
-                        value={statusKepegawaianFilter} 
+                      <select
+                        value={statusKepegawaianFilter}
                         onChange={e => { setStatusKepegawaianFilter(e.target.value); setPage(1) }}
                         className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20">
                         <option value="">Semua Status</option>
@@ -233,8 +232,8 @@ export default function DataPendidik() {
 
                     <div>
                       <label className="text-xs text-gray-500 block mb-1">Pendidikan Terakhir</label>
-                      <select 
-                        value={pendidikanTerakhirFilter} 
+                      <select
+                        value={pendidikanTerakhirFilter}
                         onChange={e => { setPendidikanTerakhirFilter(e.target.value); setPage(1) }}
                         className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20">
                         <option value="">Semua Pendidikan</option>
@@ -281,8 +280,14 @@ export default function DataPendidik() {
                   <td className="px-5 py-4 text-sm text-gray-600">{row.nik}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#1a4a6b] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                        {initials(row.nama)}
+                      <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-[#1a4a6b]">
+                        {row.foto_url ? (
+                          <img src={row.foto_url} alt="foto" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                            {initials(row.nama)}
+                          </div>
+                        )}
                       </div>
                       <div>
                         <p className="text-sm font-medium text-gray-800">{row.nama}</p>
@@ -367,7 +372,7 @@ export default function DataPendidik() {
       {showDetail && selected && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
-            
+
             {/* Header Profil */}
             <div className="bg-[#1a4a6b] p-6 relative flex-shrink-0">
               <button
@@ -377,8 +382,14 @@ export default function DataPendidik() {
                 <X size={20} />
               </button>
               <div className="flex items-center gap-5">
-                <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white text-xl font-bold shadow-inner">
-                  {initials(selected.nama)}
+                <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white/10 border border-white/20 shadow-inner flex-shrink-0">
+                  {selected.foto_url ? (
+                    <img src={selected.foto_url} alt="foto" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-white text-xl font-bold">
+                      {initials(selected.nama)}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <h3 className="text-white font-bold text-2xl tracking-tight">{selected.nama}</h3>
@@ -412,7 +423,7 @@ export default function DataPendidik() {
 
             {/* Tabs Content */}
             <div className="p-6 overflow-y-auto bg-gray-50/50 flex-1">
-              
+
               {/* TAB: IDENTITAS */}
               {activeTab === 'identitas' && (
                 <div className="grid grid-cols-2 gap-4">
@@ -424,7 +435,7 @@ export default function DataPendidik() {
                     { label: 'Tempat Lahir', value: selected.tempat_lahir },
                     {
                       label: 'Tanggal Lahir', value: selected.tanggal_lahir
-                        ? new Date(selected.tanggal_lahir).toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})
+                        ? new Date(selected.tanggal_lahir).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
                         : '—'
                     },
                     { label: 'Jenis Kelamin', value: selected.jenis_kelamin },
@@ -501,7 +512,7 @@ export default function DataPendidik() {
                             label={key === 'data_sertifikasi' ? 'Sertifikasi' : `Sertifikasi Tambahan ${i}`}
                           />
                         ))}
-                      
+
                       {Object.keys(selected.dokumen || {}).filter(k => k === 'data_sertifikasi' || k.startsWith('sertifikasi_')).filter(k => !!selected.dokumen[k]).length === 0 && (
                         <div className="col-span-2 text-center py-6 text-sm text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
                           Belum ada sertifikasi yang diunggah

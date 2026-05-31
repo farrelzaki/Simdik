@@ -12,6 +12,20 @@ use Illuminate\Support\Facades\DB;
 
 class PendidikController extends Controller
 {
+
+    private function encodePath(?string $path): ?string
+    {
+        if (!$path) return null;
+        $b64 = base64_encode($path);
+        return rtrim(strtr($b64, '+/', '-_'), '=');
+    }
+
+    private function makeFotoUrl(?string $fotoPath): ?string
+    {
+        if (!$fotoPath) return null;
+        return \Illuminate\Support\Facades\Storage::disk('public')->url($fotoPath);
+    }
+
     // List semua pendidik aktif
     public function index(Request $request)
     {
@@ -38,8 +52,16 @@ class PendidikController extends Controller
             $query->where('pendidikan_terakhir', $request->pendidikan_terakhir);
         }
 
-        $data = $query->orderBy('nama')->paginate(10);
-        return response()->json($data);
+        $paginated = $query->orderBy('nama')->paginate(10);
+
+        // Inject foto_url ke tiap item
+        $paginated->getCollection()->transform(function ($p) {
+            $arr = $p->toArray();
+            $arr['foto_url'] = $this->makeFotoUrl($p->foto_profil);
+            return $arr;
+        });
+
+        return response()->json($paginated);
     }
 
     // Detail satu pendidik
@@ -48,7 +70,9 @@ class PendidikController extends Controller
         $pendidik = Pendidik::with(['dokumen', 'verifikasi.tataUsaha'])
             ->findOrFail($id);
 
-        return response()->json(['data' => $pendidik]);
+        $data = $pendidik->toArray();
+        $data['foto_url'] = $this->makeFotoUrl($pendidik->foto_profil);
+        return response()->json(['data' => $data]);
     }
 
     // Tambah pendidik manual oleh admin

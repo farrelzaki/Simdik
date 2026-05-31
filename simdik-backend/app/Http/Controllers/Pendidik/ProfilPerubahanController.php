@@ -21,79 +21,90 @@ class ProfilPerubahanController extends Controller
         return response()->json(['data' => $perubahan]);
     }
 
-    // Ajukan perubahan profil
+    // Ajukan perubahan profil (dengan atau tanpa foto)
     public function ajukanPerubahan(Request $request)
     {
         $pendidik = $request->user();
 
+        // Validasi — terima multipart/form-data (ada foto) atau JSON biasa
         $request->validate([
-            'nama'                => 'sometimes|string|max:100',
-            'no_hp'               => 'sometimes|string|max:20',
-            'alamat'              => 'sometimes|string',
-            'pendidikan_terakhir' => 'sometimes|string',
-            'jabatan'             => 'sometimes|string',
-            'unit_kerja'          => 'sometimes|string',
-            'tempat_lahir'        => 'sometimes|string',
-            'tanggal_lahir'       => 'sometimes|date',
-            'jenis_kelamin'       => 'sometimes|in:Laki-laki,Perempuan',
+            'foto_profil' => 'sometimes|file|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
-        $fields   = ['nama','no_hp','alamat','pendidikan_terakhir','jabatan','unit_kerja','tempat_lahir','tanggal_lahir','jenis_kelamin'];
-        $dataLama = [];
+        // ─── Parse data_baru & data_lama ────────────────────────────────────
+        // Frontend mengirim dua cara:
+        //   1. JSON murni: { data_baru: {...}, data_lama: {...} }
+        //   2. FormData:   data_baru=JSON_STRING, data_lama=JSON_STRING, foto_profil=FILE
         $dataBaru = [];
+        $dataLama = [];
 
-        foreach ($fields as $field) {
-            if ($request->has($field) && $request->$field != $pendidik->$field) {
-                $dataLama[$field] = $pendidik->$field;
-                $dataBaru[$field] = $request->$field;
-            }
+        if ($request->isJson()) {
+            // Cara 1 — JSON body
+            $dataBaru = $request->input('data_baru', []);
+            $dataLama = $request->input('data_lama', []);
+        } else {
+            // Cara 2 — FormData: data_baru & data_lama dikirim sebagai JSON string
+            $dataBaru = json_decode($request->input('data_baru', '{}'), true) ?? [];
+            $dataLama = json_decode($request->input('data_lama', '{}'), true) ?? [];
         }
 
-        if (empty($dataBaru)) {
+        $adaFoto  = $request->hasFile('foto_profil') && $request->file('foto_profil')->isValid();
+        $adaField = !empty($dataBaru);
+
+        if (!$adaField && !$adaFoto) {
             return response()->json(['message' => 'Tidak ada perubahan data'], 422);
         }
 
-        // Cek kalau ada request pending sebelumnya
+        // Cek pending yang sudah ada
         $existing = PerubahanProfil::where('id_pendidik', $pendidik->id_pendidik)
             ->where('tipe', 'profil')
             ->where('status', 'pending')
             ->first();
 
         if ($existing) {
-            return response()->json(['message' => 'Masih ada request perubahan yang sedang menunggu verifikasi'], 422);
+            return response()->json([
+                'message' => 'Masih ada request perubahan yang sedang menunggu verifikasi',
+            ], 422);
+        }
+
+        // ─── Simpan foto ke storage sementara jika ada ───────────────────────
+        $fotoBaru = null;
+        if ($adaFoto) {
+            $fotoBaru = $request->file('foto_profil')
+                ->store("foto_profil_perubahan/{$pendidik->id_pendidik}", 'public');
         }
 
         $perubahan = PerubahanProfil::create([
-            'id_pendidik' => $pendidik->id_pendidik,
-            'tipe'        => 'profil',
-            'data_lama'   => $dataLama,
-            'data_baru'   => $dataBaru,
-            'status'      => 'pending',
+            'id_pendidik'     => $pendidik->id_pendidik,
+            'tipe'            => 'profil',
+            'data_lama'       => $dataLama ?: (object)[],  // object kosong jika tidak ada
+            'data_baru'       => $dataBaru ?: (object)[],
+            'foto_profil_baru' => $fotoBaru,
+            'status'          => 'pending',
         ]);
 
         NotificationService::semuaAdmin(
             "Request Perubahan Profil: {$pendidik->nama}",
-            "{$pendidik->nama} mengajukan perubahan data profil.",
+            "{$pendidik->nama} mengajukan perubahan data profil." . ($fotoBaru ? ' (termasuk foto profil)' : ''),
             'info',
             '/admin/perubahan-profil'
         );
 
         return response()->json([
-            'message'   => 'Request perubahan profil berhasil diajukan, menunggu verifikasi admin',
-            'data'      => $perubahan,
+            'message' => 'Request perubahan profil berhasil diajukan, menunggu verifikasi admin',
+            'data'    => $perubahan,
         ], 201);
     }
 
-    // Upload foto profil
+    // Upload foto profil langsung (tanpa verifikasi) — tidak dipakai lagi tapi tetap ada
     public function uploadFoto(Request $request)
     {
         $request->validate([
-            'foto' => 'required|file|mimes:jpg,jpeg,png|max:2048',
+            'foto' => 'required|file|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         $pendidik = $request->user();
 
-        // Hapus foto lama
         if ($pendidik->foto_profil) {
             Storage::delete($pendidik->foto_profil);
         }
@@ -102,8 +113,8 @@ class ProfilPerubahanController extends Controller
         $pendidik->update(['foto_profil' => $path]);
 
         return response()->json([
-            'message'   => 'Foto profil berhasil diperbarui',
-            'foto_url'  => Storage::url($path),
+            'message'  => 'Foto profil berhasil diperbarui',
+            'foto_url' => Storage::url($path),
         ]);
     }
 
@@ -125,11 +136,12 @@ class ProfilPerubahanController extends Controller
     {
         $request->validate([
             'tipe_dokumen' => ['required', 'string', function ($attribute, $value, $fail) {
-                if (!in_array($value, ['data_identitas', 'data_kualifikasi', 'data_sertifikasi']) && !str_starts_with($value, 'sertifikasi_')) {
+                $allowed = ['data_identitas', 'data_kualifikasi', 'data_sertifikasi'];
+                if (!in_array($value, $allowed) && !str_starts_with($value, 'sertifikasi_')) {
                     $fail('Tipe dokumen tidak valid.');
                 }
             }],
-            'file'         => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
         $pendidik = $request->user();
@@ -145,7 +157,9 @@ class ProfilPerubahanController extends Controller
             ->exists();
 
         if ($existingPending) {
-            return response()->json(['message' => 'Masih ada request update dokumen ini yang menunggu verifikasi'], 422);
+            return response()->json([
+                'message' => 'Masih ada request update dokumen ini yang menunggu verifikasi',
+            ], 422);
         }
 
         $perubahan = PerubahanProfil::create([

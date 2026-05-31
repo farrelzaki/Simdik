@@ -5,12 +5,12 @@ import api from '../../lib/axios'
 export default function Pengaturan() {
   const [passwordLama, setPasswordLama] = useState('')
   const [passwordBaru, setPasswordBaru] = useState('')
-  const [konfirmasi, setKonfirmasi]     = useState('')
-  const [showLama, setShowLama]         = useState(false)
-  const [showBaru, setShowBaru]         = useState(false)
-  const [loading, setLoading]           = useState(false)
-  const [success, setSuccess]           = useState('')
-  const [error, setError]               = useState('')
+  const [konfirmasi, setKonfirmasi] = useState('')
+  const [showLama, setShowLama] = useState(false)
+  const [showBaru, setShowBaru] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [success, setSuccess] = useState('')
+  const [error, setError] = useState('')
 
   const handleGantiPassword = async (e) => {
     e.preventDefault()
@@ -27,8 +27,8 @@ export default function Pengaturan() {
     setLoading(true)
     try {
       await api.post('/admin/pengaturan/ganti-password', {
-        password_lama:              passwordLama,
-        password_baru:              passwordBaru,
+        password_lama: passwordLama,
+        password_baru: passwordBaru,
         password_baru_confirmation: konfirmasi,
       })
       setSuccess('Password berhasil diperbarui')
