@@ -8,9 +8,12 @@ use App\Models\Pendidik;
 use App\Models\TataUsaha;
 use App\Models\Dokumen;
 use App\Models\Verifikasi;
+use App\Models\RiwayatPendidikan;
+use App\Mail\RegistrasiBerhasil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
 {
@@ -26,7 +29,7 @@ class AuthController extends Controller
         $request->validate([
             'email'    => 'required|email',
             'password' => 'required',
-            'role' => 'required|in:pendidik,tata_usaha',
+            'role'     => 'required|in:pendidik,tata_usaha',
         ]);
 
         if ($request->role === 'tata_usaha') {
@@ -35,65 +38,41 @@ class AuthController extends Controller
             $user = Pendidik::where('email', $request->email)->first();
         }
 
-        // Cek user ada dan password cocok
         if (!$user || !Hash::check($request->password, $user->password)) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => 'Email atau password salah'
-                ], 401);
-            }
-            return redirect()->route('login')->withInput()->with('error', 'Email atau password salah');
+            return response()->json([
+                'message' => 'Email atau password salah'
+            ], 401);
         }
 
         // Khusus pendidik, cek status akun
         if ($request->role === 'pendidik') {
             if ($user->status_akun === 'pending') {
-                if ($request->expectsJson()) {
-                    return response()->json([
-                        'message' => 'Akun sedang menunggu verifikasi',
-                        'status'  => 'pending',
-                        'data'    => $user->load(['dokumen', 'verifikasi']),
-                    ], 403);
-                }
-                return redirect()->route('login')->withInput()->with('error', 'Akun Anda sedang menunggu verifikasi dari admin');
+                return response()->json([
+                    'message' => 'Akun sedang menunggu verifikasi',
+                    'status'  => 'pending',
+                    'data'    => $user->load(['dokumen', 'verifikasi']),
+                ], 403);
             }
 
             if ($user->status_akun === 'ditolak') {
-                if ($request->expectsJson()) {
-                    return response()->json([
-                        'message'  => 'Akun ditolak oleh admin',
-                        'status'   => 'ditolak',
-                        'catatan'  => $user->verifikasi->catatan_verifikasi ?? null,
-                    ], 403);
-                }
-                $catatan = $user->verifikasi->catatan_verifikasi ?? 'Akun Anda ditolak';
-                return redirect()->route('login')->withInput()->with('error', $catatan);
+                return response()->json([
+                    'message'  => 'Akun ditolak oleh admin',
+                    'status'   => 'ditolak',
+                    'catatan'  => $user->verifikasi->catatan_verifikasi ?? null,
+                ], 403);
             }
         }
 
-        // Hapus token lama, buat token baru (untuk API)
         $user->tokens()->delete();
         $token = $user->createToken('auth_token')->plainTextToken;
 
-        // Jika request JSON (API)
-        if ($request->expectsJson()) {
-            $responseRole = ($request->role === 'tata_usaha') ? 'tata_usaha' : 'pendidik';
-            return response()->json([
-                'message' => 'Login berhasil',
-                'token'   => $token,
-                'role'    => $responseRole,
-                'user'    => $user,
-            ]);
-        }
-
-        // Jika request form (web) - use session auth
-        Auth::guard('web')->login($user);
-        
-        if ($request->role === 'tata_usaha') {
-            return redirect()->intended(route('admin.dashboard'));
-        } else {
-            return redirect()->intended(route('pendidik.profil'));
-        }
+        $responseRole = ($request->role === 'tata_usaha') ? 'tata_usaha' : 'pendidik';
+        return response()->json([
+            'message' => 'Login berhasil',
+            'token'   => $token,
+            'role'    => $responseRole,
+            'user'    => $user,
+        ]);
     }
 
     // ─── Register ─────────────────────────────────────────
@@ -115,6 +94,8 @@ class AuthController extends Controller
             'jabatan'             => 'nullable|string',
             'unit_kerja'          => 'nullable|string',
             'bidang_ajar'         => 'nullable|string',
+            // Riwayat pendidikan (JSON array dari frontend)
+            'riwayat_pendidikan'       => 'nullable|string',
             // Dokumen
             'file_identitas'      => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
             'file_kualifikasi'    => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
@@ -139,6 +120,24 @@ class AuthController extends Controller
                 'bidang_ajar'         => $request->bidang_ajar,
                 'status_akun'         => 'pending',
             ]);
+
+            // FIX: simpan riwayat pendidikan jika ada
+            if ($request->filled('riwayat_pendidikan')) {
+                $riwayatList = json_decode($request->riwayat_pendidikan, true);
+                if (is_array($riwayatList)) {
+                    foreach ($riwayatList as $item) {
+                        if (!empty($item['institusi']) && !empty($item['jenjang'])) {
+                            RiwayatPendidikan::create([
+                                'id_pendidik' => $pendidik->id_pendidik,
+                                'institusi'   => $item['institusi'],
+                                'jenjang'     => $item['jenjang'],
+                                'jurusan'     => $item['jurusan'] ?? null,
+                                'tahun_lulus' => $item['tahun_lulus'] ?? null,
+                            ]);
+                        }
+                    }
+                }
+            }
 
             $pathIdentitas   = $request->file('file_identitas')
                                 ->store("dokumen/{$pendidik->id_pendidik}", 'local');
@@ -170,6 +169,9 @@ class AuthController extends Controller
                 'info',
                 '/admin/registrasi'
             );
+
+            // FIX: kirim email konfirmasi registrasi ke pendidik
+            Mail::to($pendidik->email)->send(new RegistrasiBerhasil($pendidik));
         });
 
         return response()->json([

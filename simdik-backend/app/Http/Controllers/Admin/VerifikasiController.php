@@ -37,7 +37,7 @@ class VerifikasiController extends Controller
     // Detail pendaftar
     public function show($id)
     {
-        $pendidik = Pendidik::with(['dokumen', 'verifikasi.tataUsaha'])
+        $pendidik = Pendidik::with(['dokumen', 'verifikasi.tataUsaha', 'riwayatPendidikan'])
             ->findOrFail($id);
 
         return response()->json(['data' => $pendidik]);
@@ -91,7 +91,7 @@ class VerifikasiController extends Controller
             );
         }
 
-        // Buat notifikasi otomatis setelah verifikasi
+        // Buat notifikasi untuk admin yang memverifikasi
         Notifikasi::create([
             'id_tata_usaha' => $request->user()->id_tata_usaha,
             'judul'         => $request->status_verifikasi === 'disetujui'
@@ -103,6 +103,14 @@ class VerifikasiController extends Controller
             'tipe'          => $request->status_verifikasi === 'disetujui' ? 'success' : 'warning',
             'link'          => '/admin/registrasi',
         ]);
+
+        // FIX: return response agar frontend menerima konfirmasi
+        return response()->json([
+            'message'    => $request->status_verifikasi === 'disetujui'
+                                ? 'Akun pendidik berhasil diverifikasi dan diaktifkan'
+                                : 'Akun pendidik berhasil ditolak',
+            'status_akun' => $statusAkun,
+        ]);
     }
 
     // Kirim pesan perbaikan data ke email pendaftar
@@ -111,6 +119,10 @@ class VerifikasiController extends Controller
         $request->validate([
             'pesan' => 'required|string',
         ]);
+
+        // FIX: definisikan $pendidik SEBELUM digunakan
+        $pendidik = Pendidik::findOrFail($id);
+
         NotificationService::pendidik(
             $pendidik->id_pendidik,
             'Pesan dari Admin',
@@ -118,8 +130,6 @@ class VerifikasiController extends Controller
             'warning',
             '/pendidik/dokumen'
         );
-
-        $pendidik = Pendidik::findOrFail($id);
 
         Mail::to($pendidik->email)->send(
             new PesanPerbaikanData($pendidik, $request->pesan)

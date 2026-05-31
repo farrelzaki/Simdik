@@ -23,7 +23,7 @@ class Pendidik extends Authenticatable
     protected $casts = [
         'tanggal_lahir' => 'date',
     ];
-    
+
     protected $hidden = [
         'password',
     ];
@@ -36,5 +36,12 @@ class Pendidik extends Authenticatable
     public function verifikasi()
     {
         return $this->hasOne(Verifikasi::class, 'id_pendidik');
+    }
+
+    // Relasi baru: riwayat pendidikan formal
+    public function riwayatPendidikan()
+    {
+        return $this->hasMany(RiwayatPendidikan::class, 'id_pendidik')
+                    ->orderBy('tahun_lulus', 'desc');
     }
 }
