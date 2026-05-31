@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Camera, Trash2, GraduationCap, Clock, CheckCircle, XCircle, Send, X, ChevronRight, AlertCircle, ImageIcon } from 'lucide-react'
+import { Camera, Trash2, GraduationCap, Clock, CheckCircle, XCircle, Send, X, ChevronRight, AlertCircle, ImageIcon, Plus, Pencil } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../lib/axios'
 import { previewFile } from '../../lib/fileHelper'
@@ -59,6 +59,14 @@ export default function PendidikProfil() {
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
 
+  // ─── State riwayat pendidikan ────────────────────────────────────────────────
+  const [riwayat, setRiwayat] = useState([])
+  const [showRiwayatForm, setShowRiwayatForm] = useState(false)
+  const [editRiwayat, setEditRiwayat] = useState(null)
+  const [riwayatForm, setRiwayatForm] = useState({ institusi: '', jenjang: '', jurusan: '', tahun_lulus: '' })
+  const [savingRiwayat, setSavingRiwayat] = useState(false)
+  const JENJANG_OPT = ['SD', 'SMP', 'SMA', 'D3', 'D4', 'S1', 'S2', 'S3']
+
   // ─── State foto (hanya dipakai saat mode edit) ───────────────────────────────
   // fotoBaru = { file: File, preview: string (base64/dataURL) } | null
   const [fotoBaru, setFotoBaru] = useState(null)
@@ -74,13 +82,15 @@ export default function PendidikProfil() {
 
   const fetchData = async () => {
     try {
-      const [profilRes, perubahanRes] = await Promise.all([
+      const [profilRes, perubahanRes, riwayatRes] = await Promise.all([
         api.get('/pendidik/profil'),
         api.get('/pendidik/perubahan'),
+        api.get('/pendidik/riwayat-pendidikan'),
       ])
       const p = profilRes.data.data
       setProfil(p)
       setPerubahan(perubahanRes.data.data?.filter(x => x.tipe === 'profil') || [])
+      setRiwayat(riwayatRes.data.data || [])
       setForm({
         nama: p?.nama || '',
         no_hp: p?.no_hp || '',
@@ -192,6 +202,47 @@ export default function PendidikProfil() {
     setShowFotoModal(false)
     setError('')
     fetchData()
+  }
+
+  // ─── Riwayat Pendidikan CRUD ─────────────────────────────────────────────────
+  const bukaFormRiwayat = (item = null) => {
+    setEditRiwayat(item)
+    setRiwayatForm(item
+      ? { institusi: item.institusi, jenjang: item.jenjang, jurusan: item.jurusan || '', tahun_lulus: item.tahun_lulus || '' }
+      : { institusi: '', jenjang: '', jurusan: '', tahun_lulus: '' }
+    )
+    setShowRiwayatForm(true)
+  }
+
+  const handleSimpanRiwayat = async (e) => {
+    e.preventDefault()
+    if (!riwayatForm.institusi || !riwayatForm.jenjang) return
+    setSavingRiwayat(true)
+    try {
+      if (editRiwayat) {
+        await api.put(`/pendidik/riwayat-pendidikan/${editRiwayat.id_riwayat}`, riwayatForm)
+      } else {
+        await api.post('/pendidik/riwayat-pendidikan', riwayatForm)
+      }
+      setShowRiwayatForm(false)
+      setEditRiwayat(null)
+      const res = await api.get('/pendidik/riwayat-pendidikan')
+      setRiwayat(res.data.data || [])
+    } catch (err) {
+      setError(err.response?.data?.message || 'Gagal menyimpan riwayat pendidikan')
+    } finally {
+      setSavingRiwayat(false)
+    }
+  }
+
+  const handleHapusRiwayat = async (id) => {
+    if (!window.confirm('Hapus riwayat pendidikan ini?')) return
+    try {
+      await api.delete(`/pendidik/riwayat-pendidikan/${id}`)
+      setRiwayat(prev => prev.filter(r => r.id_riwayat !== id))
+    } catch (err) {
+      setError(err.response?.data?.message || 'Gagal menghapus riwayat')
+    }
   }
 
   // Avatar yang ditampilkan di header: prioritas fotoBaru.preview > profil.foto_url > inisial
@@ -406,29 +457,97 @@ export default function PendidikProfil() {
             )}
           </div>
 
-          {/* Kualifikasi Pendidikan */}
+          {/* Riwayat Pendidikan */}
           <div className="bg-white rounded-2xl shadow-sm p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 bg-[#054a5c] rounded-lg flex items-center justify-center">
-                <GraduationCap size={15} className="text-white" />
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 bg-[#054a5c] rounded-lg flex items-center justify-center">
+                  <GraduationCap size={15} className="text-white" />
+                </div>
+                <h3 className="font-bold text-[#054a5c]">Riwayat Pendidikan</h3>
               </div>
-              <h3 className="font-bold text-[#054a5c]">Kualifikasi Pendidikan</h3>
+              <button
+                onClick={() => bukaFormRiwayat()}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#054a5c] text-white rounded-lg text-xs font-medium hover:bg-[#033a47]"
+              >
+                <Plus size={13} /> Tambah
+              </button>
             </div>
-            {profil?.pendidikan_terakhir ? (
-              <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-xl">
-                <div className="w-10 h-10 bg-[#054a5c] rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                  {profil.pendidikan_terakhir.slice(0, 2)}
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-gray-800">{profil.pendidikan_terakhir}</p>
-                  <p className="text-xs text-gray-400">Pendidikan Terakhir</p>
-                  {profil?.bidang_ajar && (
-                    <p className="text-xs text-[#054a5c] mt-0.5">Bidang Ajar: {profil.bidang_ajar}</p>
-                  )}
-                </div>
-              </div>
+
+            {riwayat.length === 0 ? (
+              <p className="text-sm text-gray-400 text-center py-6">Belum ada riwayat pendidikan</p>
             ) : (
-              <p className="text-sm text-gray-400 text-center py-4">Belum ada data pendidikan</p>
+              <div className="space-y-3">
+                {riwayat.map(r => (
+                  <div key={r.id_riwayat} className="flex items-start gap-3 p-3 bg-gray-50 rounded-xl">
+                    <div className="w-10 h-10 bg-[#054a5c] rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                      {r.jenjang}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-800">{r.institusi}</p>
+                      <p className="text-xs text-gray-500">{r.jurusan || '—'}{r.tahun_lulus ? ` • Lulus ${r.tahun_lulus}` : ''}</p>
+                    </div>
+                    <div className="flex gap-1 flex-shrink-0">
+                      <button onClick={() => bukaFormRiwayat(r)}
+                        className="p-1.5 text-gray-400 hover:text-[#054a5c] hover:bg-white rounded-lg transition-colors">
+                        <Pencil size={13} />
+                      </button>
+                      <button onClick={() => handleHapusRiwayat(r.id_riwayat)}
+                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-white rounded-lg transition-colors">
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Inline form tambah/edit riwayat */}
+            {showRiwayatForm && (
+              <form onSubmit={handleSimpanRiwayat} className="mt-4 border border-[#054a5c]/20 rounded-xl p-4 bg-[#f0f7fa] space-y-3">
+                <p className="text-xs font-semibold text-[#054a5c]">
+                  {editRiwayat ? 'Edit Riwayat Pendidikan' : 'Tambah Riwayat Pendidikan'}
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="col-span-2">
+                    <label className="text-xs text-gray-500 block mb-1">Nama Institusi *</label>
+                    <input className={inputCls} placeholder="Contoh: Universitas Indonesia"
+                      value={riwayatForm.institusi}
+                      onChange={e => setRiwayatForm(f => ({ ...f, institusi: e.target.value }))} required />
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 block mb-1">Jenjang *</label>
+                    <select className={inputCls} required
+                      value={riwayatForm.jenjang}
+                      onChange={e => setRiwayatForm(f => ({ ...f, jenjang: e.target.value }))}>
+                      <option value="">Pilih</option>
+                      {JENJANG_OPT.map(j => <option key={j} value={j}>{j}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 block mb-1">Tahun Lulus</label>
+                    <input className={inputCls} type="number" placeholder="2020" min="1950" max={new Date().getFullYear() + 1}
+                      value={riwayatForm.tahun_lulus}
+                      onChange={e => setRiwayatForm(f => ({ ...f, tahun_lulus: e.target.value }))} />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="text-xs text-gray-500 block mb-1">Program Studi / Jurusan</label>
+                    <input className={inputCls} placeholder="Contoh: Pendidikan Matematika"
+                      value={riwayatForm.jurusan}
+                      onChange={e => setRiwayatForm(f => ({ ...f, jurusan: e.target.value }))} />
+                  </div>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <button type="submit" disabled={savingRiwayat}
+                    className="flex items-center gap-1.5 bg-[#054a5c] text-white px-4 py-2 rounded-lg text-xs font-medium hover:bg-[#033a47] disabled:opacity-60">
+                    <Send size={11} /> {savingRiwayat ? 'Menyimpan...' : 'Simpan'}
+                  </button>
+                  <button type="button" onClick={() => { setShowRiwayatForm(false); setEditRiwayat(null) }}
+                    className="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg text-xs hover:bg-gray-50">
+                    Batal
+                  </button>
+                </div>
+              </form>
             )}
           </div>
         </div>

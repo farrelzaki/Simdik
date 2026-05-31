@@ -11,6 +11,7 @@ class Notifikasi extends Model
 
     protected $fillable = [
         'id_tata_usaha',
+        'id_pendidik',   // FIX: kolom ini ada di migration tapi hilang dari fillable
         'judul',
         'pesan',
         'tipe',
@@ -21,4 +22,9 @@ class Notifikasi extends Model
     protected $casts = [
         'dibaca' => 'boolean',
     ];
+
+    public function tataUsaha()
+    {
+        return $this->belongsTo(TataUsaha::class, 'id_tata_usaha');
+    }
 }

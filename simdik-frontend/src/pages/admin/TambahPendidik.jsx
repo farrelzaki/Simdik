@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, MapPin, Briefcase, ChevronRight, ChevronLeft, Save } from 'lucide-react'
+import { User, Briefcase, Save, Plus, X } from 'lucide-react'
 import api from '../../lib/axios'
 
 const steps = [
@@ -9,13 +9,16 @@ const steps = [
   { id: 3, label: 'Unggah Berkas',   icon: Save      },
 ]
 
+// FIX: pisah PPPK menjadi opsi sendiri sesuai enum backend
 const STATUS_KEPEGAWAIAN = [
-  { value: 'PNS',    label: 'PNS / PPPK',   sub: 'ASN aktif Pemerintah'  },
-  { value: 'GTT',    label: 'GTY / PTY',     sub: 'Pegawai Tetap Yayasan' },
-  { value: 'Honorer',label: 'Guru Honor',    sub: 'Tenaga Kerja Lepas'    },
+  { value: 'PNS',     label: 'PNS',        sub: 'Pegawai Negeri Sipil'   },
+  { value: 'PPPK',    label: 'PPPK',       sub: 'Perjanjian Kerja'       },
+  { value: 'GTT',     label: 'GTY / PTY',  sub: 'Pegawai Tetap Yayasan'  },
+  { value: 'Honorer', label: 'Guru Honor', sub: 'Tenaga Kerja Lepas'     },
 ]
 
-const PENDIDIKAN = ['SMA/SMK', 'D3', 'S1', 'S2', 'S3']
+const PENDIDIKAN = ['SMA/SMK', 'D3', 'D4', 'S1', 'S2', 'S3']
+const JENJANG    = ['SD', 'SMP', 'SMA', 'D3', 'D4', 'S1', 'S2', 'S3']
 const UNIT_KERJA = ['Unit SD', 'Unit SMP', 'Unit SMA', 'Unit SMK', 'Yayasan/Pusat']
 
 export default function TambahPendidik() {
@@ -25,17 +28,29 @@ export default function TambahPendidik() {
   const [error, setError]     = useState('')
 
   const [form, setForm] = useState({
-    // Step 1
     nama: '', nik: '', email: '', password: '',
     tempat_lahir: '', tanggal_lahir: '', jenis_kelamin: '',
     alamat: '', no_hp: '', status_kepegawaian: '',
-    // Step 2
-    pendidikan_terakhir: '', jabatan: '', unit_kerja: '',
-    // Step 3
+    pendidikan_terakhir: '', jabatan: '', unit_kerja: '', bidang_ajar: '',
     file_identitas: null, file_kualifikasi: null, file_sertifikasi: null,
   })
 
+  // FIX: state riwayat pendidikan terstruktur
+  const [riwayatList, setRiwayatList] = useState([])
+  const [riwayatForm, setRiwayatForm] = useState({ institusi: '', jenjang: '', jurusan: '', tahun_lulus: '' })
+  const [showRiwayatForm, setShowRiwayatForm] = useState(false)
+
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }))
+
+  const tambahRiwayat = () => {
+    if (!riwayatForm.institusi || !riwayatForm.jenjang) return
+    setRiwayatList(prev => [...prev, riwayatForm])
+    set('pendidikan_terakhir', riwayatForm.jenjang)
+    setRiwayatForm({ institusi: '', jenjang: '', jurusan: '', tahun_lulus: '' })
+    setShowRiwayatForm(false)
+  }
+
+  const hapusRiwayat = (i) => setRiwayatList(prev => prev.filter((_, idx) => idx !== i))
 
   const handleSubmit = async () => {
     setLoading(true)
@@ -45,6 +60,10 @@ export default function TambahPendidik() {
       Object.entries(form).forEach(([k, v]) => {
         if (v !== null && v !== '') fd.append(k, v)
       })
+      // FIX: kirim riwayat pendidikan ke backend
+      if (riwayatList.length > 0) {
+        fd.append('riwayat_pendidikan', JSON.stringify(riwayatList))
+      }
       await api.post('/admin/pendidik', fd, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
@@ -162,18 +181,85 @@ export default function TambahPendidik() {
         {/* Step 2 — Kualifikasi */}
         {step === 2 && (
           <>
-            <Section icon="🎓" title="Kualifikasi Pendidikan" sub="Riwayat pendidikan formal terakhir">
-              <div className="grid grid-cols-2 gap-3">
-                {PENDIDIKAN.map(p => (
-                  <button key={p}
-                    onClick={() => set('pendidikan_terakhir', p)}
-                    className={`border-2 rounded-xl p-3 text-left transition-all
-                      ${form.pendidikan_terakhir === p ? 'border-[#1a4a6b] bg-[#1a4a6b]/5' : 'border-gray-200 hover:border-gray-300'}`}
-                  >
-                    <p className="text-sm font-semibold text-gray-800">{p}</p>
-                  </button>
-                ))}
-              </div>
+            <Section icon="🎓" title="Riwayat Pendidikan" sub="Tambahkan riwayat pendidikan formal">
+              {/* Daftar riwayat yang sudah ditambahkan */}
+              {riwayatList.length > 0 && (
+                <div className="space-y-2 mb-4">
+                  {riwayatList.map((r, i) => (
+                    <div key={i} className="flex items-center justify-between bg-[#f0f7fa] rounded-xl px-3 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 bg-[#1a4a6b] rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                          {r.jenjang}
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-gray-800">{r.institusi}</p>
+                          <p className="text-xs text-gray-500">{r.jurusan || '—'}{r.tahun_lulus ? ` • ${r.tahun_lulus}` : ''}</p>
+                        </div>
+                      </div>
+                      <button type="button" onClick={() => hapusRiwayat(i)} className="text-gray-400 hover:text-red-500 p-1">
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Tombol buka form */}
+              {!showRiwayatForm ? (
+                <button type="button" onClick={() => setShowRiwayatForm(true)}
+                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-gray-300 hover:border-[#1a4a6b]/40 text-gray-500 hover:text-[#1a4a6b] py-3 rounded-xl text-sm transition-colors">
+                  <Plus size={15} /> Tambah Riwayat Pendidikan
+                </button>
+              ) : (
+                <div className="border border-[#1a4a6b]/20 rounded-xl p-4 bg-[#f0f7fa] space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="col-span-2">
+                      <label className="text-xs text-gray-500 block mb-1">Nama Institusi *</label>
+                      <input
+                        className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20 bg-white"
+                        placeholder="Contoh: Universitas Pendidikan Indonesia"
+                        value={riwayatForm.institusi}
+                        onChange={e => setRiwayatForm(f => ({ ...f, institusi: e.target.value }))} />
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 block mb-1">Jenjang *</label>
+                      <select
+                        className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20 bg-white"
+                        value={riwayatForm.jenjang}
+                        onChange={e => setRiwayatForm(f => ({ ...f, jenjang: e.target.value }))}>
+                        <option value="">Pilih</option>
+                        {JENJANG.map(j => <option key={j} value={j}>{j}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 block mb-1">Tahun Lulus</label>
+                      <input
+                        className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20 bg-white"
+                        type="number" placeholder="2020" min="1950"
+                        value={riwayatForm.tahun_lulus}
+                        onChange={e => setRiwayatForm(f => ({ ...f, tahun_lulus: e.target.value }))} />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="text-xs text-gray-500 block mb-1">Program Studi / Jurusan</label>
+                      <input
+                        className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20 bg-white"
+                        placeholder="Contoh: Pendidikan Matematika"
+                        value={riwayatForm.jurusan}
+                        onChange={e => setRiwayatForm(f => ({ ...f, jurusan: e.target.value }))} />
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={tambahRiwayat}
+                      className="flex items-center gap-1.5 bg-[#1a4a6b] text-white px-4 py-2 rounded-lg text-xs font-medium hover:bg-[#15395a]">
+                      <Plus size={12} /> Tambahkan
+                    </button>
+                    <button type="button" onClick={() => setShowRiwayatForm(false)}
+                      className="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg text-xs hover:bg-gray-50">
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              )}
             </Section>
 
             <Section icon="🏫" title="Penempatan" sub="Unit kerja dan jabatan">
@@ -183,14 +269,17 @@ export default function TambahPendidik() {
                   <select
                     value={form.unit_kerja}
                     onChange={e => set('unit_kerja', e.target.value)}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20"
-                  >
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a4a6b]/20">
                     <option value="">Pilih Unit Kerja</option>
                     {UNIT_KERJA.map(u => <option key={u} value={u}>{u}</option>)}
                   </select>
                 </div>
                 <Field label="Jabatan" placeholder="contoh: Guru Matematika"
                   value={form.jabatan} onChange={v => set('jabatan', v)} />
+                <div className="col-span-2">
+                  <Field label="Bidang Ajar" placeholder="contoh: Matematika, IPA"
+                    value={form.bidang_ajar} onChange={v => set('bidang_ajar', v)} />
+                </div>
               </div>
             </Section>
           </>
