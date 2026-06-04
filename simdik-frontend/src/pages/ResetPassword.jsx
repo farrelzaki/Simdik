@@ -84,11 +84,7 @@ export default function ResetPassword() {
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
           <div className="w-12 h-12 mb-4">
-            <svg viewBox="0 0 100 100" className="w-full h-full">
-              <polygon points="50,5 95,27.5 95,72.5 50,95 5,72.5 5,27.5" fill="#1a4a6b" />
-              <polygon points="50,15 85,32.5 85,67.5 50,85 15,67.5 15,32.5" fill="#2a6a9b" />
-              <path d="M35 40 Q50 25 65 40 L65 65 Q50 75 35 65 Z" fill="#e8a020" />
-            </svg>
+            <img src="/logo.png" alt="Logo" className="w-full h-full object-contain" />
           </div>
           <h1 className="text-xl font-bold text-[#1a4a6b]">Reset Password</h1>
           <p className="text-sm text-gray-400 mt-1">{email}</p>

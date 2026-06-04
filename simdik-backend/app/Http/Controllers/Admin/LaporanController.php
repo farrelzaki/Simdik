@@ -24,6 +24,20 @@ class LaporanController extends Controller
         return response()->json($hasil);
     }
 
+    // FIX: Preview grafis — tidak menyimpan ke DB, hanya return chart data
+    public function previewGrafis(Request $request)
+    {
+        $request->validate([
+            'konfigurasi' => 'required|array',
+        ]);
+
+        $chartData = $this->service->buildChartData($request->konfigurasi);
+
+        return response()->json([
+            'chart_data' => $chartData,
+        ]);
+    }
+
     // Generate laporan
     public function generate(Request $request)
     {

@@ -19,11 +19,7 @@ export default function Pending() {
         {/* Logo */}
         <div className="text-center mb-6">
           <div className="w-14 h-14 mx-auto">
-            <svg viewBox="0 0 100 100" className="w-full h-full">
-              <polygon points="50,5 95,27.5 95,72.5 50,95 5,72.5 5,27.5" fill="#054a5c" />
-              <polygon points="50,15 85,32.5 85,67.5 50,85 15,67.5 15,32.5" fill="#0e7d71" />
-              <path d="M35 40 Q50 25 65 40 L65 65 Q50 75 35 65 Z" fill="#e8a020" />
-            </svg>
+            <img src="/logo.png" alt="Logo" className="w-full h-full object-contain" />
           </div>
         </div>
 

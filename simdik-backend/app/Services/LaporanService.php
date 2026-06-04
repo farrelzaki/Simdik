@@ -174,18 +174,42 @@ class LaporanService
 
     private function getRegistrasiBulanan(array $grafik): \Illuminate\Support\Collection
     {
-        $dari    = $grafik['rentang_waktu']['dari']    ?? now()->subYear()->format('Y-m-d');
-        $sampai  = $grafik['rentang_waktu']['sampai']  ?? now()->format('Y-m-d');
+        // FIX: handle rentang_waktu kosong/null — default 1 tahun terakhir
+        $dari   = !empty($grafik['rentang_waktu']['dari'])
+            ? $grafik['rentang_waktu']['dari']
+            : now()->subYear()->format('Y-m-d');
+        $sampai = !empty($grafik['rentang_waktu']['sampai'])
+            ? $grafik['rentang_waktu']['sampai']
+            : now()->format('Y-m-d');
 
-        return Pendidik::select(
+        $query = Pendidik::select(
                 DB::raw("DATE_FORMAT(created_at, '%b %Y') as label"),
                 DB::raw('count(*) as nilai')
             )
             ->whereDate('created_at', '>=', $dari)
             ->whereDate('created_at', '<=', $sampai)
             ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m')"))
-            ->orderBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m')"))
-            ->get();
+            ->orderBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m')"));
+
+        $result = $query->get();
+
+        // Jika tidak ada data sama sekali, isi dengan bulan-bulan dalam rentang
+        // agar chart tetap tampil dengan nilai 0 (tidak error karena data kosong)
+        if ($result->isEmpty()) {
+            $bulan = collect();
+            $current = \Carbon\Carbon::parse($dari)->startOfMonth();
+            $end     = \Carbon\Carbon::parse($sampai)->startOfMonth();
+            while ($current->lte($end)) {
+                $bulan->push((object)[
+                    'label' => $current->translatedFormat('M Y'),
+                    'nilai' => 0,
+                ]);
+                $current->addMonth();
+            }
+            return $bulan;
+        }
+
+        return $result;
     }
 
     private function defaultColors(): array

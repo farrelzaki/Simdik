@@ -194,15 +194,17 @@ export default function Laporan() {
     if (charts.length === 0) { addToast('Tambahkan minimal 1 chart.', 'warning'); return }
     setLoading(true)
     try {
-      const res = await api.post('/admin/laporan/generate', {
+      // FIX: gunakan endpoint /preview untuk grafis, bukan /generate
+      // Endpoint generate menyimpan ke DB dan tidak boleh dipanggil berkali-kali saat preview
+      const res = await api.post('/admin/laporan/preview-grafis', {
         judul: judulGrafis || 'Laporan Grafis',
-        tipe: 'grafis',
         konfigurasi: buildKonfigGrafis(),
       })
       setChartData(res.data.chart_data)
       setMode('preview-grafis')
-    } catch {
-      addToast('Gagal generate grafis. Coba lagi.', 'error')
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Gagal generate grafis. Coba lagi.'
+      addToast(msg, 'error')
     } finally {
       setLoading(false)
     }

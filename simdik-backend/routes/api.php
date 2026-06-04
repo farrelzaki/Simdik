@@ -106,6 +106,7 @@ Route::middleware(['auth:sanctum', 'is_admin'])->prefix('admin')->group(function
 
     Route::get('/laporan/template',      [LaporanController::class, 'templates']);
     Route::post('/laporan/preview',      [LaporanController::class, 'preview']);
+    Route::post('/laporan/preview-grafis', [LaporanController::class, 'previewGrafis']);
     Route::post('/laporan/generate',     [LaporanController::class, 'generate']);
     Route::get('/laporan/riwayat',       [LaporanController::class, 'riwayat']);
     Route::get('/laporan/{id}/download', [LaporanController::class, 'download']);

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, Briefcase, Save, Plus, X } from 'lucide-react'
+import { User, Briefcase, Save, Plus, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import api from '../../lib/axios'
 
 const steps = [

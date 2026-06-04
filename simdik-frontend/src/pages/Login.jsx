@@ -84,12 +84,7 @@ export default function Login() {
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
           <div className="w-16 h-16 mb-4">
-            <svg viewBox="0 0 100 100" className="w-full h-full">
-              <polygon points="50,5 95,27.5 95,72.5 50,95 5,72.5 5,27.5" fill="#1a4a6b" />
-              <polygon points="50,15 85,32.5 85,67.5 50,85 15,67.5 15,32.5" fill="#2a6a9b" />
-              <path d="M35 40 Q50 25 65 40 L65 65 Q50 75 35 65 Z" fill="#e8a020" />
-              <path d="M42 35 Q50 20 58 35" fill="none" stroke="#4ab8d8" strokeWidth="4" strokeLinecap="round" />
-            </svg>
+            <img src="/logo.png" alt="Logo" className="w-full h-full object-contain" />
           </div>
           <h1 className="text-2xl font-bold text-[#1a4a6b]">Selamat Datang</h1>
           <p className="text-sm text-gray-400 mt-1">Management Information System</p>
