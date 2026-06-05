@@ -12,20 +12,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('riwayat_pendidikan', function (Blueprint $table) {
-            $table->id('id_riwayat');
-            $table->unsignedBigInteger('id_pendidik');
-            $table->string('institusi');
-            $table->enum('jenjang', ['SD', 'SMP', 'SMA', 'D3', 'D4', 'S1', 'S2', 'S3']);
-            $table->string('jurusan')->nullable();
-            $table->year('tahun_lulus')->nullable();
-            $table->timestamps();
-
-            $table->foreign('id_pendidik')
-                  ->references('id_pendidik')
-                  ->on('pendidik')
-                  ->onDelete('cascade');
-        });
+        if (!Schema::hasTable('riwayat_pendidikan')) {
+            Schema::create('riwayat_pendidikan', function (Blueprint $table) {
+                $table->id('id_riwayat');
+                $table->unsignedBigInteger('id_pendidik');
+                $table->string('institusi');
+                $table->enum('jenjang', ['SD', 'SMP', 'SMA', 'D3', 'D4', 'S1', 'S2', 'S3']);
+                $table->string('jurusan')->nullable();
+                $table->year('tahun_lulus')->nullable();
+                $table->timestamps();
+    
+                $table->foreign('id_pendidik')
+                      ->references('id_pendidik')
+                      ->on('pendidik')
+                      ->onDelete('cascade');
+            });
+        }
     }
 
     public function down(): void

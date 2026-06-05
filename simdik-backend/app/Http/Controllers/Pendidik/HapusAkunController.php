@@ -20,9 +20,12 @@ class HapusAkunController extends Controller
         }
 
         HapusAkunRequest::create([
-            'id_pendidik' => $request->user()->id_pendidik,
-            'alasan'      => $request->alasan,
-            'status'      => 'pending',
+            'id_pendidik'    => $request->user()->id_pendidik,
+            'nama_pendidik'  => $request->user()->nama,
+            'email_pendidik' => $request->user()->email,
+            'nik_pendidik'   => $request->user()->nik,
+            'alasan'         => $request->alasan,
+            'status'         => 'pending',
         ]);
 
         return response()->json(['message' => 'Request penghapusan akun berhasil diajukan, menunggu verifikasi admin']);

@@ -39,8 +39,15 @@ class HapusAkunAdminController extends Controller
             'tanggal_review'  => now(),
         ]);
 
-        // Kalau disetujui, hapus akun pendidik
+        // Kalau disetujui, pastikan info pendidik terarsip lalu hapus akun pendidik
         if ($request->status === 'disetujui') {
+            if ($hapusRequest->pendidik) {
+                $hapusRequest->update([
+                    'nama_pendidik'  => $hapusRequest->pendidik->nama,
+                    'email_pendidik' => $hapusRequest->pendidik->email,
+                    'nik_pendidik'   => $hapusRequest->pendidik->nik,
+                ]);
+            }
             Pendidik::where('id_pendidik', $hapusRequest->id_pendidik)->delete();
         }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { CheckCircle, XCircle, Trash2, ChevronRight } from 'lucide-react'
+import { CheckCircle, XCircle, Trash2, ChevronRight, X } from 'lucide-react'
 import api from '../../lib/axios'
 
 export default function HapusAkunRequest() {
@@ -7,8 +7,6 @@ export default function HapusAkunRequest() {
   const [selected, setSelected] = useState(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [catatanTolak, setCatatanTolak] = useState('')
-  const [showTolakModal, setShowTolakModal] = useState(false)
   const [statusFilter, setStatusFilter] = useState('pending')
 
   const fetchList = () => {
@@ -30,12 +28,10 @@ export default function HapusAkunRequest() {
     setSubmitting(true)
     try {
       await api.patch(`/admin/hapus-akun-request/${selected.id_request}`, {
-        status, catatan: status === 'ditolak' ? catatanTolak : '',
+        status, catatan: '',
       })
       fetchList()
       setSelected(null)
-      setCatatanTolak('')
-      setShowTolakModal(false)
     } catch {
     } finally {
       setSubmitting(false)
@@ -77,14 +73,14 @@ export default function HapusAkunRequest() {
               <p className="text-center text-sm text-gray-400 py-8">Tidak ada request</p>
             ) : list.map(item => (
               <button key={item.id_request}
-                onClick={() => { setSelected(item); setCatatanTolak('') }}
+                onClick={() => setSelected(item)}
                 className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors
                   ${selected?.id_request === item.id_request ? 'bg-[#1a4a6b]/5 border-l-2 border-[#1a4a6b]' : 'hover:bg-gray-50'}`}>
                 <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center text-red-600 text-xs font-bold flex-shrink-0">
-                  {initials(item.pendidik?.nama)}
+                  {initials(item.pendidik?.nama || item.nama_pendidik)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-800 truncate">{item.pendidik?.nama}</p>
+                  <p className="text-sm font-medium text-gray-800 truncate">{item.pendidik?.nama || item.nama_pendidik}</p>
                   <p className="text-xs text-gray-400">{new Date(item.created_at).toLocaleDateString('id-ID')}</p>
                 </div>
                 <ChevronRight size={14} className="text-gray-300" />
@@ -100,17 +96,17 @@ export default function HapusAkunRequest() {
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-xl bg-red-100 flex items-center justify-center text-red-600 text-xl font-bold">
-                    {initials(selected.pendidik?.nama)}
+                    {initials(selected.pendidik?.nama || selected.nama_pendidik)}
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-gray-800">{selected.pendidik?.nama}</h2>
-                    <p className="text-sm text-gray-400">{selected.pendidik?.email}</p>
-                    <p className="text-xs text-gray-400 mt-1">NIK: {selected.pendidik?.nik}</p>
+                    <h2 className="text-xl font-bold text-gray-800">{selected.pendidik?.nama || selected.nama_pendidik}</h2>
+                    <p className="text-sm text-gray-400">{selected.pendidik?.email || selected.email_pendidik}</p>
+                    <p className="text-xs text-gray-400 mt-1">NIK: {selected.pendidik?.nik || selected.nik_pendidik}</p>
                   </div>
                 </div>
                 {selected.status === 'pending' && (
                   <div className="flex gap-2">
-                    <button onClick={() => { setShowTolakModal(true); setCatatanTolak('') }} disabled={submitting}
+                    <button onClick={() => handleReview('ditolak')} disabled={submitting}
                       className="flex items-center gap-2 bg-gray-100 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-200 disabled:opacity-40">
                       <XCircle size={15} /> Tolak
                     </button>
@@ -130,7 +126,15 @@ export default function HapusAkunRequest() {
               </p>
             </div>
 
-
+            {/* Tampilkan catatan penolakan jika status ditolak */}
+            {selected.status === 'ditolak' && selected.catatan && (
+              <div className="bg-white rounded-2xl shadow-sm p-5">
+                <h3 className="font-semibold text-gray-800 mb-3">Catatan Penolakan Admin</h3>
+                <p className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3">
+                  {selected.catatan}
+                </p>
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex-1 bg-white rounded-2xl shadow-sm flex items-center justify-center">
@@ -138,46 +142,6 @@ export default function HapusAkunRequest() {
           </div>
         )}
       </div>
-
-      {/* Modal Tolak */}
-      {showTolakModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                  <XCircle size={18} className="text-red-500" />
-                </div>
-                <h3 className="font-bold text-gray-800">Tolak Permintaan</h3>
-              </div>
-              <button onClick={() => setShowTolakModal(false)} className="text-gray-400 hover:text-gray-600">
-                <X size={18} />
-              </button>
-            </div>
-
-            <p className="text-sm text-gray-500 mb-4">
-              Berikan catatan alasan penolakan untuk <strong>{selected?.pendidik?.nama}</strong>.
-              Catatan ini akan dikirim ke pendidik.
-            </p>
-
-            <textarea value={catatanTolak} onChange={e => setCatatanTolak(e.target.value)}
-              rows={4}
-              placeholder="Contoh: Permintaan tidak dapat diproses saat ini karena data masih terikat dengan..."
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 resize-none mb-4" />
-
-            <div className="flex gap-3">
-              <button onClick={() => setShowTolakModal(false)}
-                className="flex-1 border border-gray-200 text-gray-600 py-2.5 rounded-xl text-sm hover:bg-gray-50">
-                Batal
-              </button>
-              <button onClick={() => handleReview('ditolak')} disabled={submitting}
-                className="flex-1 bg-red-500 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-red-600 disabled:opacity-60">
-                {submitting ? 'Memproses...' : 'Konfirmasi Tolak'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
