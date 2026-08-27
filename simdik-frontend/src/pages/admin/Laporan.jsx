@@ -313,7 +313,7 @@ export default function Laporan() {
         const b64 = btoa(unescape(encodeURIComponent(serialized)))
         const url = `data:image/svg+xml;base64,${b64}`
 
-        const img = new Image()
+        const img = new window.Image()
         img.onload = () => {
           ctx.drawImage(img, x + 8, y + 30, svgW, svgH)
           resolve()

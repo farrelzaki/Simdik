@@ -76,9 +76,9 @@ export default function Dashboard() {
   const statCards = [
     {
       icon: GraduationCap,
-      label: 'Total Pendidik',
+      label: 'Total Registrasi',
       value: stats?.statistik?.total_pendidik ?? 0,
-      sub: 'Aktif mengajar semester ini',
+      sub: 'Total jumlah pendaftar',
       badge: '+12%', badgeColor: 'text-emerald-600',
     },
     {
