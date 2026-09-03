@@ -233,6 +233,22 @@ export default function Laporan() {
     }
   }
 
+  const handleDownloadRiwayat = async (r) => {
+    try {
+      const res = await api.get(`/admin/laporan/${r.id_laporan}/download`, { responseType: 'blob' })
+      const url = window.URL.createObjectURL(new Blob([res.data]))
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', `${r.judul || 'laporan'}.pdf`)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+    } catch {
+      addToast('Gagal mengunduh laporan.', 'error')
+    }
+  }
+
   // Download grafis sebagai PNG — render SVG Recharts ke Canvas secara native
   const handleDownloadPNG = async () => {
     try {
@@ -607,10 +623,10 @@ export default function Laporan() {
                     </div>
                   </div>
                   {r.file_path && (
-                    <a href={`http://localhost:8000/api/admin/laporan/${r.id_laporan}/download`}
+                    <button onClick={() => handleDownloadRiwayat(r)}
                       className="text-[#1a4a6b] hover:underline text-xs flex items-center gap-1">
                       <Download size={12} /> Unduh
-                    </a>
+                    </button>
                   )}
                 </div>
               ))}

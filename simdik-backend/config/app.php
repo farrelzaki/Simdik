@@ -52,7 +52,19 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'http://localhost'),
+    'url' => env('APP_URL', 'https://just-serenity-production-e0ab.up.railway.app'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Frontend URL
+    |--------------------------------------------------------------------------
+    |
+    | Base URL of the decoupled SPA frontend (React/Vite). Used to build
+    | links that point back to the frontend, e.g. password reset emails.
+    |
+    */
+
+    'frontend_url' => env('FRONTEND_URL', 'https://simdik-delta.vercel.app'),
 
     /*
     |--------------------------------------------------------------------------

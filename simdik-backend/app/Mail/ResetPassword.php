@@ -17,7 +17,7 @@ class ResetPassword extends Mailable
         string $token,
         string $role
     ) {
-        $frontendUrl    = config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:5173'));
+        $frontendUrl    = rtrim(config('app.frontend_url'), '/');
         $this->resetUrl = "{$frontendUrl}/reset-password?token={$token}&email={$user->email}&role={$role}";
     }
 
