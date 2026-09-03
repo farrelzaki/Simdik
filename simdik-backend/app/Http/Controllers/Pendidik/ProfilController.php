@@ -26,7 +26,7 @@ class ProfilController extends Controller
     private function makeFotoUrl(?string $fotoPath): ?string
     {
         if (!$fotoPath) return null;
-        return \Illuminate\Support\Facades\Storage::disk('public')->url($fotoPath);
+        return \Illuminate\Support\Facades\Storage::disk('r2')->url($fotoPath);
     }
 
     // Lihat profil sendiri

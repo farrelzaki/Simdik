@@ -19,39 +19,29 @@ use App\Http\Controllers\Admin\HapusAkunAdminController;
 use App\Http\Controllers\Pendidik\RiwayatPendidikanController;
 
 Route::get('/file/{path}', function ($path) {
+    // Decode URL-safe base64 kembali ke path asli
     $base64  = str_replace(['-', '_'], ['+', '/'], $path);
     $padding = strlen($base64) % 4;
     if ($padding) $base64 .= str_repeat('=', 4 - $padding);
 
     $decoded = base64_decode($base64);
 
-    $paths = [
-        storage_path('app/private/' . $decoded),
-        storage_path('app/' . $decoded),
-        storage_path('app/public/' . $decoded),
-        public_path('storage/' . $decoded),
-    ];
+    // Baca langsung dari Cloudflare R2
+    $disk = \Illuminate\Support\Facades\Storage::disk('r2');
 
-    $fullPath = null;
-    foreach ($paths as $p) {
-        if (file_exists($p)) {
-            $fullPath = $p;
-            break;
-        }
-    }
-
-    if (!$fullPath) {
-        \Illuminate\Support\Facades\Log::warning("File tidak ditemukan: {$decoded}", [
-            'searched' => $paths,
-        ]);
+    if (!$disk->exists($decoded)) {
+        \Illuminate\Support\Facades\Log::warning("File tidak ditemukan di R2: {$decoded}");
         return response()->json(['message' => 'File tidak ditemukan', 'path' => $decoded], 404);
     }
 
-    $mimeType = mime_content_type($fullPath);
-    return response()->file($fullPath, [
+    $mimeType = $disk->mimeType($decoded) ?: 'application/octet-stream';
+
+    return response()->stream(function () use ($disk, $decoded) {
+        echo $disk->get($decoded);
+    }, 200, [
         'Content-Type'        => $mimeType,
         'Content-Disposition' => 'inline',
-        'Cache-Control'       => 'no-cache',
+        'Cache-Control'       => 'private, max-age=3600',
     ]);
 })->where('path', '.*')->middleware('auth:sanctum');
 

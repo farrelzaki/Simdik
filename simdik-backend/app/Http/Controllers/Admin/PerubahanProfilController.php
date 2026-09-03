@@ -24,7 +24,7 @@ class PerubahanProfilController extends Controller
     private function makeFotoUrl(?string $fotoPath): ?string
     {
         if (!$fotoPath) return null;
-        return Storage::disk('public')->url($fotoPath);
+        return Storage::disk('r2')->url($fotoPath);
     }
 
     // List semua request perubahan
@@ -119,10 +119,11 @@ class PerubahanProfilController extends Controller
                             $sourcePath
                         );
 
-                        // Foto sementara & permanen sama-sama di disk public
-                        if (Storage::disk('public')->exists($sourcePath)) {
-                            Storage::disk('public')->move($sourcePath, $permanentPath);
-                        } elseif (!Storage::disk('public')->exists($permanentPath)) {
+                        // Foto sementara & permanen sama-sama di disk r2
+                        if (Storage::disk('r2')->exists($sourcePath)) {
+                            Storage::disk('r2')->copy($sourcePath, $permanentPath);
+                            Storage::disk('r2')->delete($sourcePath);
+                        } elseif (!Storage::disk('r2')->exists($permanentPath)) {
                             // File benar-benar hilang — skip update foto
                             Log::warning('Foto profil tidak ditemukan saat approve', [
                                 'source'    => $sourcePath,
@@ -131,13 +132,9 @@ class PerubahanProfilController extends Controller
                             $permanentPath = null;
                         }
 
-                        // Hapus foto lama (cek dua disk karena data lama mungkin di local)
-                        if ($oldFoto) {
-                            if (Storage::disk('public')->exists($oldFoto)) {
-                                Storage::disk('public')->delete($oldFoto);
-                            } elseif (Storage::disk('local')->exists($oldFoto)) {
-                                Storage::disk('local')->delete($oldFoto);
-                            }
+                        // Hapus foto lama dari r2
+                        if ($oldFoto && Storage::disk('r2')->exists($oldFoto)) {
+                            Storage::disk('r2')->delete($oldFoto);
                         }
 
                         if ($permanentPath) {
@@ -177,18 +174,19 @@ class PerubahanProfilController extends Controller
 
                     $tipe = key($updateData);
 
-                    // Hapus file lama
+                    // Hapus file lama dari r2
                     if ($perubahan->data_lama && $oldPath = $perubahan->data_lama[$tipe] ?? null) {
-                        Storage::delete($oldPath);
+                        Storage::disk('r2')->delete($oldPath);
                     }
 
                     $dataTambahan = $dokumen->data_tambahan ?? [];
 
-                    // Pindah file ke lokasi permanen
+                    // Pindah file ke lokasi permanen di r2
                     foreach ($updateData as $field => $path) {
                         if (str_starts_with($path, 'dokumen_perubahan/')) {
                             $newPath = str_replace('dokumen_perubahan/', 'dokumen/', $path);
-                            Storage::move($path, $newPath);
+                            Storage::disk('r2')->copy($path, $newPath);
+                            Storage::disk('r2')->delete($path);
                             $updateData[$field] = $newPath;
                         }
 
@@ -216,8 +214,8 @@ class PerubahanProfilController extends Controller
 
             } else {
                 // ─── DITOLAK — hapus file foto sementara jika ada ─────────────
-                if ($perubahan->foto_profil_baru && Storage::exists($perubahan->foto_profil_baru)) {
-                    Storage::delete($perubahan->foto_profil_baru);
+                if ($perubahan->foto_profil_baru && Storage::disk('r2')->exists($perubahan->foto_profil_baru)) {
+                    Storage::disk('r2')->delete($perubahan->foto_profil_baru);
                 }
 
                 $jenis = $perubahan->tipe === 'profil' ? 'Perubahan Profil' : 'Update Dokumen';

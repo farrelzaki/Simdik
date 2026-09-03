@@ -59,9 +59,11 @@ class LaporanController extends Controller
             $filePath = $this->service->generatePDF($laporan);
             $laporan->update(['file_path' => $filePath]);
 
-            return response()->download(
-                Storage::path($filePath),
-                $laporan->judul . '.pdf'
+            // Stream langsung dari R2 (Storage::path() tidak kompatibel dengan object storage)
+            return Storage::disk('r2')->response(
+                $filePath,
+                $laporan->judul . '.pdf',
+                ['Content-Type' => 'application/pdf']
             );
         }
 
@@ -90,13 +92,15 @@ class LaporanController extends Controller
     {
         $laporan = Laporan::findOrFail($id);
 
-        if (!$laporan->file_path || !Storage::exists($laporan->file_path)) {
+        if (!$laporan->file_path || !Storage::disk('r2')->exists($laporan->file_path)) {
             return response()->json(['message' => 'File tidak ditemukan'], 404);
         }
 
-        return response()->download(
-            Storage::path($laporan->file_path),
-            $laporan->judul . '.pdf'
+        // Stream langsung dari R2
+        return Storage::disk('r2')->response(
+            $laporan->file_path,
+            $laporan->judul . '.pdf',
+            ['Content-Type' => 'application/pdf']
         );
     }
 

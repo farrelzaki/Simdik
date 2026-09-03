@@ -71,7 +71,11 @@ class ProfilPerubahanController extends Controller
         $fotoBaru = null;
         if ($adaFoto) {
             $fotoBaru = $request->file('foto_profil')
-                ->store("foto_profil_perubahan/{$pendidik->id_pendidik}", 'public');
+                ->storeAs(
+                    "foto_profil_perubahan/{$pendidik->id_pendidik}",
+                    uniqid() . '.' . $request->file('foto_profil')->getClientOriginalExtension(),
+                    'r2'
+                );
         }
 
         $perubahan = PerubahanProfil::create([
@@ -106,15 +110,19 @@ class ProfilPerubahanController extends Controller
         $pendidik = $request->user();
 
         if ($pendidik->foto_profil) {
-            Storage::delete($pendidik->foto_profil);
+            Storage::disk('r2')->delete($pendidik->foto_profil);
         }
 
-        $path = $request->file('foto')->store("foto_profil/{$pendidik->id_pendidik}", 'public');
+        $path = $request->file('foto')->storeAs(
+            "foto_profil/{$pendidik->id_pendidik}",
+            uniqid() . '.' . $request->file('foto')->getClientOriginalExtension(),
+            'r2'
+        );
         $pendidik->update(['foto_profil' => $path]);
 
         return response()->json([
             'message'  => 'Foto profil berhasil diperbarui',
-            'foto_url' => Storage::url($path),
+            'foto_url' => Storage::disk('r2')->url($path),
         ]);
     }
 
@@ -124,7 +132,7 @@ class ProfilPerubahanController extends Controller
         $pendidik = $request->user();
 
         if ($pendidik->foto_profil) {
-            Storage::delete($pendidik->foto_profil);
+            Storage::disk('r2')->delete($pendidik->foto_profil);
             $pendidik->update(['foto_profil' => null]);
         }
 
@@ -148,7 +156,11 @@ class ProfilPerubahanController extends Controller
         $dokumen  = $pendidik->dokumen;
         $tipe     = $request->tipe_dokumen;
 
-        $path = $request->file('file')->store("dokumen_perubahan/{$pendidik->id_pendidik}", 'local');
+        $path = $request->file('file')->storeAs(
+            "dokumen_perubahan/{$pendidik->id_pendidik}",
+            uniqid() . '.' . $request->file('file')->getClientOriginalExtension(),
+            'r2'
+        );
 
         $existingPending = PerubahanProfil::where('id_pendidik', $pendidik->id_pendidik)
             ->where('tipe', 'dokumen')

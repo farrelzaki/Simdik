@@ -240,7 +240,7 @@ class LaporanService
         $fileName = 'laporan_' . $laporan->id_laporan . '_' . time() . '.pdf';
         $filePath = "laporan/{$fileName}";
 
-        \Illuminate\Support\Facades\Storage::put($filePath, $pdf->output());
+        \Illuminate\Support\Facades\Storage::disk('r2')->put($filePath, $pdf->output());
 
         return $filePath;
     }
